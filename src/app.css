@@ -1,0 +1,8 @@
+@font-face {
+  font-family: "Vazirmatn";
+  src: url(./font/Vazirmatn-VariableFont_wght.ttf);
+}
+
+.App {
+  font-family: "Vazirmatn";
+}

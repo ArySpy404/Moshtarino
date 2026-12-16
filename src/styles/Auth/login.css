@@ -1,0 +1,180 @@
+.login {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+  direction: rtl;
+}
+
+.login .auth-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.auth-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #584237;
+}
+
+.auth-box-icon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f1e4d9;
+  color: #a65d40;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.auth-box-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+
+.auth-input {
+  width: 100%;
+  min-width: 0;
+  height: 51px;
+  padding: 0 15px;
+  border: 1px solid #e7dcd1;
+  border-radius: 9px;
+  background: #fffdfa;
+  color: #49352c;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.auth-input::placeholder {
+  color: #b5a69a;
+  opacity: 1;
+}
+
+.auth-input:focus {
+  border-color: #a65d40;
+  box-shadow: 0 0 0 3px rgba(166, 93, 64, 0.09);
+}
+
+.keep-in-mind-forget-password {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: -2px;
+  font-size: 11px;
+}
+
+.keep-in-mind {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #89786d;
+}
+
+.keep-in-mind-input {
+  accent-color: #a65d40;
+  cursor: pointer;
+}
+
+.forget-password {
+  text-decoration: none;
+  color: #a65d40;
+  font-weight: 600;
+}
+
+.forget-password:hover {
+  color: #75432f;
+}
+
+.auth-submit-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 9px;
+  background: #a65d40;
+  color: #fffdfa;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.auth-submit-button:hover:not(:disabled) {
+  background: #8a482f;
+  transform: translateY(-1px);
+}
+
+.auth-submit-button:disabled {
+  background: #c9aa9a;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+@media (max-width: 850px) {
+  .login {
+    max-width: 500px;
+  }
+}
+
+@media (max-width: 600px) {
+  .login {
+    gap: 20px;
+  }
+
+  .auth-label {
+    font-size: 12px;
+  }
+
+  .auth-input {
+    height: 48px;
+    font-size: 13px;
+  }
+
+  .auth-submit-button {
+    min-height: 46px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .login {
+    gap: 18px;
+  }
+
+  .auth-label {
+    font-size: 11px;
+  }
+
+  .auth-input {
+    font-size: 12px;
+  }
+
+  .keep-in-mind-forget-password {
+    font-size: 10px;
+  }
+}
+
+@media (max-height: 700px) {
+  .login {
+    gap: 16px;
+  }
+}

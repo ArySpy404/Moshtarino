@@ -1,0 +1,86 @@
+:root {
+  --dash-primary: #713f30;
+  --dash-primary-dark: #512e25;
+  --dash-primary-light: #efe0d7;
+  --dash-accent: #a9684b;
+  --dash-accent-light: #d8ad98;
+
+  --dash-bg: #f5f0e8;
+  --dash-surface: #ffffff;
+  --dash-surface-soft: #faf7f3;
+
+  --dash-text: #302923;
+  --dash-muted: #8d8178;
+  --dash-border: #eae1d9;
+
+  --dash-green: #63846c;
+  --dash-red: #b9665e;
+  --dash-orange: #bd8755;
+  --dash-blue: #748a9b;
+}
+
+/* =========================
+   Global
+========================= */
+
+.dashboard {
+  width: 100%;
+  min-height: 100vh;
+  background: var(--dash-bg);
+  color: var(--dash-text);
+  font-family: inherit;
+  direction: rtl;
+}
+
+.dashboard *,
+.dashboard *::before,
+.dashboard *::after {
+  box-sizing: border-box;
+}
+
+.dashboard button,
+.dashboard input {
+  font-family: inherit;
+}
+
+.dashboard button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =========================
+   Dashboard Layout
+========================= */
+
+.dashboard-layout {
+  width: 100%;
+  min-height: calc(100vh - 76px);
+
+  display: flex;
+  align-items: stretch;
+}
+
+.dashboard-main {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+}
+
+/* =========================
+   Responsive
+========================= */
+
+@media (max-width: 1200px) {
+  .dashboard-main {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-layout {
+    min-height: calc(100vh - 65px);
+  }
+
+  .dashboard-main {
+    padding: 17px 13px;
+  }
+}

@@ -1,0 +1,112 @@
+.auth-right-content {
+  width: 55%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 45px 70px;
+  background: #fcf8f3;
+  direction: rtl;
+}
+
+.auth-right-content .name-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 35px;
+}
+
+.auth-right-content .name-logo h2 {
+  margin: 0;
+  color: #49352c;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.auth-right-content .auth-title {
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.auth-right-content .auth-title h3 {
+  margin: 0 0 12px;
+  color: #49352c;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.auth-right-content .auth-title p {
+  margin: 0;
+  color: #938176;
+  font-size: 13px;
+  line-height: 2;
+}
+
+.auth-right-content .change-auth {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #f1e4d9;
+  position: relative;
+  isolation: isolate;
+}
+
+.auth-right-content .change-auth button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  height: 42px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #746257;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+
+/* تب ورود */
+.auth-right-content:has(.login) .change-auth button:first-child {
+  background: #a65d40;
+  color: #fffdfa;
+}
+
+/* تب ثبت‌نام */
+.auth-right-content:has(.register) .change-auth button:last-child {
+  background: #a65d40;
+  color: #fffdfa;
+}
+
+@media (max-width: 768px) {
+  .auth-right-content {
+    width: 100%;
+    min-height: 100vh;
+    padding: 35px 25px;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-right-content {
+    padding: 30px 20px;
+  }
+
+  .auth-right-content .name-logo {
+    margin-bottom: 25px;
+  }
+
+  .auth-right-content .auth-title h3 {
+    font-size: 20px;
+  }
+
+  .auth-right-content .auth-title p {
+    font-size: 12px;
+  }
+}

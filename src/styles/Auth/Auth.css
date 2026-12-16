@@ -1,0 +1,239 @@
+* {
+  box-sizing: border-box;
+}
+
+.Auth {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  direction: ltr;
+  background: #fcf8f3;
+  font-family: "Vazirmatn", sans-serif;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.auth-right-content {
+  width: 55%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 45px 70px;
+  background: #fcf8f3;
+  direction: rtl;
+}
+
+.auth-left-content {
+  width: 45%;
+}
+
+.auth-right-content .name-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 35px;
+}
+
+.auth-right-content .name-logo h2 {
+  margin: 0;
+  color: #49352c;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.auth-right-content .auth-title {
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.auth-right-content .auth-title h3 {
+  margin: 0 0 12px;
+  color: #49352c;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.auth-right-content .auth-title p {
+  margin: 0;
+  color: #938176;
+  font-size: 13px;
+  line-height: 2;
+}
+
+.auth-right-content .change-auth {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #f1e4d9;
+  position: relative;
+  isolation: isolate;
+}
+
+.auth-right-content .change-auth button {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #746257;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    color 0.3s ease,
+    background 0.3s ease;
+}
+
+.auth-right-content:has(.login) .change-auth button:first-child {
+  background: #a65d40;
+  color: #fffdfa;
+}
+
+.auth-right-content:has(.register) .change-auth button:last-child {
+  background: #a65d40;
+  color: #fffdfa;
+}
+
+.auth-submit-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 9px;
+  background: #a65d40;
+  color: #fffdfa;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.auth-submit-button:hover:not(:disabled) {
+  background: #8a482f;
+  transform: translateY(-1px);
+}
+
+.auth-submit-button:disabled {
+  background: #c9aa9a;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+@media (max-width: 1100px) {
+  .auth-right-content {
+    padding: 40px 45px;
+  }
+
+  .auth-right-content .name-logo {
+    margin-bottom: 28px;
+  }
+}
+
+@media (max-width: 850px) {
+  .Auth {
+    min-height: 100vh;
+  }
+
+  .auth-left-content {
+    display: none;
+  }
+
+  .auth-right-content {
+    width: 100%;
+    min-height: 100vh;
+    padding: 45px 40px;
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-right-content {
+    padding: 35px 25px;
+  }
+
+  .auth-right-content .name-logo {
+    margin-bottom: 25px;
+  }
+
+  .auth-right-content .name-logo h2 {
+    font-size: 22px;
+  }
+
+  .auth-right-content .auth-title {
+    margin-bottom: 22px;
+  }
+
+  .auth-right-content .auth-title h3 {
+    font-size: 21px;
+  }
+
+  .auth-right-content .auth-title p {
+    font-size: 12px;
+  }
+
+  .auth-right-content .change-auth button {
+    height: 40px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .auth-right-content {
+    padding: 28px 17px;
+  }
+
+  .auth-right-content .name-logo {
+    margin-bottom: 22px;
+  }
+
+  .auth-right-content .name-logo h2 {
+    font-size: 20px;
+  }
+
+  .auth-right-content .auth-title h3 {
+    font-size: 19px;
+  }
+
+  .auth-right-content .auth-title p {
+    font-size: 11px;
+  }
+
+  .auth-right-content .change-auth {
+    padding: 4px;
+    gap: 3px;
+  }
+
+  .auth-right-content .change-auth button {
+    height: 38px;
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 700px) {
+  .auth-right-content {
+    justify-content: flex-start;
+    padding-top: 25px;
+    padding-bottom: 25px;
+  }
+
+  .auth-right-content .name-logo {
+    margin-bottom: 18px;
+  }
+
+  .auth-right-content .auth-title {
+    margin-bottom: 16px;
+  }
+}

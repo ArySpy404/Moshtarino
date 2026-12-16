@@ -1,0 +1,105 @@
+
+<svg
+  width="320"
+  height="260"
+  viewBox="0 0 320 260"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <defs>
+    <linearGradient id="card" x1="75" y1="80" x2="245" y2="205">
+      <stop stop-color="#A65F40"/>
+      <stop offset="1" stop-color="#75412F"/>
+    </linearGradient>
+
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#E5AA7B"/>
+      <stop offset="1" stop-color="#B96D46"/>
+    </linearGradient>
+
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+
+  <!-- Background glow -->
+  <ellipse cx="160" cy="210" rx="112" ry="25"
+    fill="#21130F" opacity=".3" filter="url(#shadow)"/>
+
+  <!-- Connection lines -->
+  <g stroke="#D08A5D" stroke-width="2"
+    stroke-dasharray="4 5" opacity=".7">
+    <path d="M92 112 L130 142"/>
+    <path d="M228 108 L190 142"/>
+    <path d="M160 65 L160 105"/>
+  </g>
+
+  <!-- Main CRM card -->
+  <rect x="83" y="105" width="154" height="112"
+    rx="15" fill="url(#card)"
+    stroke="#D08A5D" stroke-opacity=".5"/>
+
+  <rect x="98" y="120" width="124" height="82"
+    rx="10" fill="#49291D" opacity=".65"/>
+
+  <!-- Main avatar -->
+  <circle cx="160" cy="147" r="19" fill="#D08A5D"/>
+  <circle cx="160" cy="141" r="7" fill="#49291D"/>
+  <path d="M147 158 Q160 144 173 158"
+    stroke="#49291D" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Profile details -->
+  <rect x="135" y="175" width="50" height="4"
+    rx="2" fill="#FFF1E6" opacity=".9"/>
+  <rect x="143" y="184" width="34" height="3"
+    rx="1.5" fill="#D08A5D" opacity=".8"/>
+
+  <!-- Left customer -->
+  <rect x="25" y="76" width="76" height="65"
+    rx="12" fill="#75412F"
+    stroke="#B96D46" stroke-width="1.5"/>
+
+  <circle cx="63" cy="99" r="13" fill="#D08A5D"/>
+  <circle cx="63" cy="96" r="5" fill="#49291D"/>
+  <path d="M54 106 Q63 96 72 106"
+    stroke="#49291D" stroke-width="4" stroke-linecap="round"/>
+  <rect x="43" y="119" width="40" height="4"
+    rx="2" fill="#FFF1E6"/>
+  <rect x="49" y="127" width="28" height="3"
+    rx="1.5" fill="#D08A5D"/>
+
+  <!-- Right customer -->
+  <rect x="219" y="72" width="76" height="65"
+    rx="12" fill="#985638"
+    stroke="#D08A5D" stroke-width="1.5"/>
+
+  <circle cx="257" cy="95" r="13" fill="#E0A675"/>
+  <circle cx="257" cy="92" r="5" fill="#49291D"/>
+  <path d="M248 102 Q257 92 266 102"
+    stroke="#49291D" stroke-width="4" stroke-linecap="round"/>
+  <rect x="237" y="115" width="40" height="4"
+    rx="2" fill="#FFF1E6"/>
+  <rect x="243" y="123" width="28" height="3"
+    rx="1.5" fill="#E0A675"/>
+
+  <!-- Top notification -->
+  <rect x="125" y="25" width="70" height="43"
+    rx="12" fill="#D08A5D"/>
+  <path d="M146 39 H175 M146 47 H168 M146 55 H159"
+    stroke="#49291D" stroke-width="3"
+    stroke-linecap="round"/>
+
+  <!-- Bottom message bubble -->
+  <rect x="218" y="165" width="72" height="40"
+    rx="11" fill="#E0A675"/>
+  <path d="M235 179 H274 M235 188 H263"
+    stroke="#49291D" stroke-width="3"
+    stroke-linecap="round"/>
+  <path d="M229 201 L224 210 L243 204"
+    fill="#E0A675"/>
+
+  <!-- Connection nodes -->
+  <circle cx="160" cy="105" r="5" fill="#E0A675"/>
+  <circle cx="130" cy="142" r="4" fill="#D08A5D"/>
+  <circle cx="190" cy="142" r="4" fill="#D08A5D"/>
+</svg>

@@ -1,0 +1,282 @@
+/* =========================
+   Sidebar
+========================= */
+
+.dashboard-sidebar {
+  width: 250px;
+  min-width: 250px;
+  height: calc(100vh - 76px);
+
+  position: sticky;
+  top: 76px;
+  align-self: flex-start;
+
+  display: flex;
+  flex-direction: column;
+
+  padding: 27px 15px 18px;
+
+  background: var(--dash-surface);
+  border-left: 1px solid var(--dash-border);
+
+  overflow: hidden;
+  flex-shrink: 0;
+  z-index: 50;
+}
+
+.sidebar-heading {
+  padding: 0 12px;
+  margin-bottom: 13px;
+
+  color: var(--dash-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sidebar-link {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 13px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  border-radius: 10px;
+  text-decoration: none;
+
+  color: #766d66;
+  font-size: 12px;
+  font-weight: 500;
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.sidebar-link:hover {
+  background: var(--dash-surface-soft);
+  color: var(--dash-primary);
+}
+
+.sidebar-link.active {
+  position: relative;
+  background: var(--dash-primary-light);
+  color: var(--dash-primary-dark);
+  font-weight: 700;
+}
+
+.sidebar-link.active::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 9px;
+  bottom: 9px;
+
+  width: 3px;
+  border-radius: 5px;
+  background: var(--dash-primary);
+}
+
+.sidebar-section-divider {
+  width: calc(100% - 16px);
+  height: 1px;
+  margin: 20px 8px;
+
+  background: var(--dash-border);
+  flex-shrink: 0;
+}
+
+.sidebar-spacer {
+  flex: 1;
+  min-height: 12px;
+}
+
+.sidebar-help {
+  width: 100%;
+  padding: 10px 8px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  background: #faf5f0;
+  border: 1px solid #eee1d8;
+  border-radius: 11px;
+
+  color: var(--dash-primary);
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.sidebar-help-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 9px;
+  background: #efdfd5;
+}
+
+.sidebar-help-content {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-help-content strong {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.sidebar-help-content span {
+  font-size: 9px;
+  color: var(--dash-muted);
+  white-space: nowrap;
+}
+
+.sidebar-add-button {
+  width: 100%;
+  min-height: 43px;
+  margin-top: 12px;
+  padding: 0 8px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  border: none;
+  border-radius: 10px;
+
+  background: var(--dash-primary);
+  color: #fff;
+
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  transition: background 0.2s ease;
+}
+
+.sidebar-add-button:hover {
+  background: var(--dash-primary-dark);
+}
+
+.sidebar-logout {
+  min-height: 42px;
+  margin-top: 7px;
+  padding: 0 12px;
+
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  border-radius: 9px;
+  text-decoration: none;
+
+  color: #a45b50;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.sidebar-logout:hover {
+  background: #fff3f0;
+}
+
+.sidebar-footer {
+  min-height: 32px;
+  margin-top: 7px;
+  padding: 10px 8px 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border-top: 1px solid var(--dash-border);
+
+  color: #a99e95;
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+/* =========================
+   Sidebar Height Protection
+========================= */
+
+@media (max-height: 750px) and (min-width: 701px) {
+  .dashboard-sidebar {
+    padding-top: 17px;
+    padding-bottom: 10px;
+  }
+
+  .sidebar-heading {
+    margin-bottom: 8px;
+  }
+
+  .sidebar-link {
+    min-height: 39px;
+  }
+
+  .sidebar-section-divider {
+    margin-top: 12px;
+    margin-bottom: 12px;
+  }
+
+  .sidebar-help {
+    padding: 7px;
+  }
+
+  .sidebar-add-button {
+    min-height: 39px;
+    margin-top: 8px;
+  }
+
+  .sidebar-logout {
+    min-height: 35px;
+    margin-top: 3px;
+  }
+
+  .sidebar-footer {
+    margin-top: 3px;
+    padding-top: 7px;
+  }
+}
+
+/* =========================
+   Responsive
+========================= */
+
+@media (max-width: 1200px) {
+  .dashboard-sidebar {
+    width: 225px;
+    min-width: 225px;
+  }
+}
+
+@media (max-width: 950px) {
+  .dashboard-sidebar {
+    width: 205px;
+    min-width: 205px;
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-sidebar {
+    display: none;
+  }
+}
