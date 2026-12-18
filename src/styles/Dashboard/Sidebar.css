@@ -1,6 +1,4 @@
-/* =========================
-   Sidebar
-========================= */
+/*Sidebar*/
 
 .dashboard-sidebar {
   width: 250px;
@@ -214,9 +212,7 @@
   flex-shrink: 0;
 }
 
-/* =========================
-   Sidebar Height Protection
-========================= */
+/*Sidebar Height Protection*/
 
 @media (max-height: 750px) and (min-width: 701px) {
   .dashboard-sidebar {
@@ -257,9 +253,7 @@
   }
 }
 
-/* =========================
-   Responsive
-========================= */
+/*Responsive*/
 
 @media (max-width: 1200px) {
   .dashboard-sidebar {

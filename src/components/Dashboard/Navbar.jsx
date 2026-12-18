@@ -1,5 +1,6 @@
 import { Search, Bell, ChevronDown, Menu, UserRound } from "lucide-react";
 import "../../styles/Dashboard/Navbar.css";
+import { Link } from "react-router-dom";
 
 export default function Navbar({ unreadCount = 0 }) {
   return (
@@ -21,7 +22,8 @@ export default function Navbar({ unreadCount = 0 }) {
       </div>
 
       <div className="navbar-left">
-        <button
+        <Link
+          to="/notofications"
           className="navbar-icon-button"
           aria-label={`اعلان‌ها، ${unreadCount} اعلان خوانده‌نشده`}
         >
@@ -32,7 +34,7 @@ export default function Navbar({ unreadCount = 0 }) {
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
-        </button>
+        </Link>
 
         <div className="navbar-divider" />
 
@@ -42,11 +44,9 @@ export default function Navbar({ unreadCount = 0 }) {
           </div>
 
           <div className="profile-info">
-            <span className="profile-name">مدیر سیستم</span>
+            <span className="profile-name">{}</span>
             <span className="profile-role">مدیر کسب‌وکار</span>
           </div>
-
-          <ChevronDown size={16} />
         </button>
       </div>
     </header>

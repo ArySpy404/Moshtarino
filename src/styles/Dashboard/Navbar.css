@@ -1,6 +1,4 @@
-/* =========================
-   Navbar
-========================= */
+/*Navbar*/
 
 .dashboard-navbar {
   width: 100%;
@@ -159,9 +157,7 @@
   font-size: 10px;
 }
 
-/* =========================
-   Responsive
-========================= */
+/*Responsive*/
 
 @media (max-width: 950px) {
   .navbar-search {

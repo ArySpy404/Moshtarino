@@ -19,9 +19,7 @@
   --dash-blue: #748a9b;
 }
 
-/* =========================
-   Global
-========================= */
+/*Global*/
 
 .dashboard {
   width: 100%;
@@ -47,9 +45,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* =========================
-   Dashboard Layout
-========================= */
+/*Dashboard Layot*/
 
 .dashboard-layout {
   width: 100%;
@@ -65,9 +61,7 @@
   padding: 30px;
 }
 
-/* =========================
-   Responsive
-========================= */
+/*Responsive*/
 
 @media (max-width: 1200px) {
   .dashboard-main {

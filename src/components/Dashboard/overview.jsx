@@ -60,8 +60,7 @@ export default function Overview() {
           </span>
 
           <h1>
-            خوش اومدی!
-            <span>وقتشه کسب‌وکارت رو بهتر مدیریت کنی.</span>
+            خوش‌اومدی {}!<span>وقتشه کسب‌وکارت رو بهتر مدیریت کنی.</span>
           </h1>
 
           <p>
@@ -70,22 +69,11 @@ export default function Overview() {
           </p>
         </div>
 
-        <div className="welcome-decoration">
-          <div className="welcome-decoration-circle">
-            <UsersRound size={42} strokeWidth={1.5} />
-          </div>
-
-          <div className="welcome-floating-card">
-            <div className="floating-icon">
-              <TrendingUp size={19} />
-            </div>
-
-            <span>مدیریت هوشمند مشتریان</span>
-          </div>
-
-          <div className="welcome-decoration-dot dot-one" />
-          <div className="welcome-decoration-dot dot-two" />
-        </div>
+        <img
+          src={WelcomeBanner}
+          alt="welcome-banner"
+          className="welcome-banner"
+        />
       </section>
 
       {/* Statistics */}

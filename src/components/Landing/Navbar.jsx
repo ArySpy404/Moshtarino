@@ -44,7 +44,7 @@ export default function Navbar() {
         <Link to="/auth" className="landing-auth-link outline">
           ثبت نام
         </Link>
-        <Link to="/login" className="landing-auth-link filled">
+        <Link to="/dashboard" className="landing-auth-link filled">
           ورود به پنل
         </Link>
       </div>
