@@ -4,6 +4,7 @@ import Landing from "./Landing/Landing";
 import Auth from "./Auth/Auth";
 import PageTransition from "./PageTransition";
 import DashBoard from "./Dashboard/Dashboard";
+import Customers from "./Dashboard/Customers/Customers";
 
 export default function AnimatedRoute() {
   const location = useLocation();
@@ -31,6 +32,14 @@ export default function AnimatedRoute() {
           element={
             <PageTransition>
               <DashBoard />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/dashboard/customers"
+          element={
+            <PageTransition>
+              <Customers />
             </PageTransition>
           }
         />
