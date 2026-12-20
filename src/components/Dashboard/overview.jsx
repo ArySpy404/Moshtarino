@@ -1,53 +1,104 @@
 import {
   UsersRound,
   UserPlus,
-  TrendingUp,
+  UserCheck,
   MessageSquareText,
   CalendarDays,
   ArrowLeft,
-  MoreHorizontal,
   ChartNoAxesCombined,
+  Plus,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import "../../styles/Dashboard/Overview.css";
 import WelcomeBanner from "../../svg/Dashboard/welcome-banner.svg";
+import { useCrm } from "../../data/CrmContext";
+import { getInteractionType } from "../../data/constants";
+import {
+  buildTimeSeries,
+  getCustomerStats,
+  getLastActivity,
+} from "../../data/selectors";
+import {
+  formatNumber,
+  formatPercent,
+  formatShortDate,
+  toDate,
+} from "../../utils/format";
+import EmptyState from "../ui/EmptyState";
 
-const statistics = [
-  {
-    title: "کل مشتریان",
-    icon: UsersRound,
-    color: "brown",
-  },
-  {
-    title: "مشتریان جدید",
-    icon: UserPlus,
-    color: "orange",
-  },
-  {
-    title: "تعاملات",
-    icon: MessageSquareText,
-    color: "green",
-  },
-  {
-    title: "نرخ تبدیل",
-    icon: TrendingUp,
-    color: "blue",
-  },
-];
-
-function EmptyState({ icon: Icon, title, description }) {
-  return (
-    <div className="dashboard-empty-state">
-      <div className="empty-state-icon">
-        <Icon size={25} />
-      </div>
-
-      <strong>{title}</strong>
-      <span>{description}</span>
-    </div>
+function sortByDateDesc(items, key) {
+  return [...items].sort(
+    (a, b) => (toDate(b[key])?.getTime() ?? 0) - (toDate(a[key])?.getTime() ?? 0),
   );
 }
 
 export default function Overview() {
+  const { customers, interactions, settings } = useCrm();
+
+  const stats = getCustomerStats(customers, interactions);
+  const hasCustomers = customers.length > 0;
+  const hasInteractions = interactions.length > 0;
+
+  const growthSeries = buildTimeSeries(customers, "createdAt");
+  const growthMax = Math.max(...growthSeries.map((item) => item.count), 1);
+  const growthTotal = growthSeries.reduce(
+    (total, item) => total + item.count,
+    0,
+  );
+
+  const activeShare = stats.total ? stats.active / stats.total : 0;
+  const activeDegrees = Math.round(activeShare * 360);
+
+  const recentCustomers = sortByDateDesc(customers, "createdAt").slice(0, 5);
+  const recentInteractions = sortByDateDesc(interactions, "date").slice(0, 4);
+
+  const customerById = new Map(
+    customers.map((customer) => [customer.id, customer]),
+  );
+
+  const statCards = [
+    {
+      key: "total",
+      title: "کل مشتریان",
+      icon: UsersRound,
+      color: "brown",
+      value: hasCustomers ? formatNumber(stats.total) : "—",
+      description: hasCustomers
+        ? `${formatNumber(stats.active)} فعال، ${formatNumber(stats.inactive)} غیرفعال`
+        : "هنوز اطلاعاتی ثبت نشده است",
+    },
+    {
+      key: "new",
+      title: "مشتریان جدید",
+      icon: UserPlus,
+      color: "orange",
+      value: hasCustomers ? formatNumber(stats.new) : "—",
+      description: hasCustomers
+        ? "ثبت‌شده در ۳۰ روز گذشته"
+        : "هنوز اطلاعاتی ثبت نشده است",
+    },
+    {
+      key: "active",
+      title: "مشتریان فعال",
+      icon: UserCheck,
+      color: "green",
+      value: hasCustomers ? formatNumber(stats.active) : "—",
+      description: hasCustomers
+        ? `${formatPercent(stats.active, stats.total)} از کل مشتریان`
+        : "هنوز اطلاعاتی ثبت نشده است",
+    },
+    {
+      key: "interactions",
+      title: "تعاملات ثبت‌شده",
+      icon: MessageSquareText,
+      color: "blue",
+      value: hasInteractions ? formatNumber(stats.interactions) : "—",
+      description: hasInteractions
+        ? "تماس، پیام، جلسه و ایمیل"
+        : "هنوز تعاملی ثبت نشده است",
+    },
+  ];
+
   return (
     <div className="dashboard-overview">
       {/* Welcome */}
@@ -55,12 +106,15 @@ export default function Overview() {
       <section className="dashboard-welcome">
         <div className="welcome-content">
           <span className="welcome-eyebrow">
-            <CalendarDays size={15} />
+            <CalendarDays size={15} aria-hidden="true" />
             پنل مدیریت مشترینو
           </span>
 
           <h1>
-            خوش‌اومدی {}!<span>وقتشه کسب‌وکارت رو بهتر مدیریت کنی.</span>
+            {settings.ownerName
+              ? `خوش‌اومدی ${settings.ownerName}!`
+              : "خوش‌اومدی!"}
+            <span>وقتشه کسب‌وکارت رو بهتر مدیریت کنی.</span>
           </h1>
 
           <p>
@@ -71,7 +125,8 @@ export default function Overview() {
 
         <img
           src={WelcomeBanner}
-          alt="welcome-banner"
+          alt=""
+          aria-hidden="true"
           className="welcome-banner"
         />
       </section>
@@ -85,36 +140,30 @@ export default function Overview() {
             <p>خلاصه وضعیت کسب‌وکار</p>
           </div>
 
-          <button className="dashboard-filter">
-            <CalendarDays size={17} />
-            بازه زمانی
-          </button>
+          <Link to="/dashboard/reports" className="view-all">
+            مشاهده گزارش‌ها
+            <ArrowLeft size={16} aria-hidden="true" />
+          </Link>
         </div>
 
         <div className="statistics-grid">
-          {statistics.map((item) => {
+          {statCards.map((item) => {
             const Icon = item.icon;
 
             return (
-              <article className="stat-card" key={item.title}>
+              <article className="stat-card" key={item.key}>
                 <div className="stat-card-top">
                   <div className={`stat-icon ${item.color}`}>
-                    <Icon size={22} strokeWidth={1.8} />
+                    <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
                   </div>
-
-                  <button className="card-more">
-                    <MoreHorizontal size={20} />
-                  </button>
                 </div>
 
                 <span className="stat-title">{item.title}</span>
 
-                <strong className="stat-value">—</strong>
+                <strong className="stat-value">{item.value}</strong>
 
                 <div className="stat-card-bottom">
-                  <span className="stat-description">
-                    هنوز اطلاعاتی ثبت نشده است
-                  </span>
+                  <span className="stat-description">{item.description}</span>
                 </div>
               </article>
             );
@@ -128,40 +177,121 @@ export default function Overview() {
         <article className="dashboard-panel chart-panel">
           <div className="panel-header">
             <div>
-              <h2>روند فعالیت مشتریان</h2>
-              <p>بررسی تغییرات فعالیت مشتریان</p>
+              <h2>روند رشد مشتریان</h2>
+              <p>مشتریان ثبت‌شده در ۶ ماه گذشته</p>
             </div>
 
-            <button className="dashboard-filter">
-              <CalendarDays size={15} />
-              بازه زمانی
-            </button>
+            {hasCustomers && (
+              <span className="chart-total">
+                مجموع: {formatNumber(growthTotal)}
+              </span>
+            )}
           </div>
 
-          <EmptyState
-            icon={ChartNoAxesCombined}
-            title="اطلاعاتی برای نمایش وجود ندارد"
-            description="با ثبت فعالیت مشتریان، نمودار این بخش نمایش داده می‌شود."
-          />
+          {hasCustomers ? (
+            <div className="crm-chart">
+              <div className="crm-bars" role="img" aria-label="نمودار رشد مشتریان">
+                {growthSeries.map((item) => (
+                  <div className="crm-bar-col" key={item.key}>
+                    <span className="crm-bar-value">
+                      {formatNumber(item.count)}
+                    </span>
+                    <div className="crm-bar-track">
+                      <div
+                        className={`crm-bar ${item.count === 0 ? "is-zero" : ""}`.trim()}
+                        style={{
+                          height: `${Math.max(
+                            (item.count / growthMax) * 100,
+                            item.count === 0 ? 2 : 8,
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <span className="crm-bar-label">{item.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <EmptyState
+              icon={ChartNoAxesCombined}
+              title="اطلاعاتی برای نمایش وجود ندارد"
+              description="با ثبت اولین مشتری، نمودار رشد این بخش نمایش داده می‌شود."
+              compact
+            />
+          )}
         </article>
 
         <article className="dashboard-panel conversion-panel">
           <div className="panel-header">
             <div>
               <h2>وضعیت مشتریان</h2>
-              <p>دسته‌بندی مشتریان</p>
+              <p>دسته‌بندی بر اساس وضعیت</p>
             </div>
-
-            <button className="card-more">
-              <MoreHorizontal size={20} />
-            </button>
           </div>
 
-          <EmptyState
-            icon={UsersRound}
-            title="هنوز مشتری‌ای ثبت نشده"
-            description="پس از ثبت مشتریان، وضعیت آن‌ها اینجا نمایش داده می‌شود."
-          />
+          {hasCustomers ? (
+            <div className="crm-donut-wrap">
+              <div
+                className="crm-donut"
+                role="img"
+                aria-label={`${formatNumber(stats.active)} مشتری فعال از ${formatNumber(stats.total)} مشتری`}
+                style={{
+                  background: `conic-gradient(var(--dash-green, #63846c) 0deg ${activeDegrees}deg, #e9dbd1 ${activeDegrees}deg 360deg)`,
+                }}
+              >
+                <div className="crm-donut-center">
+                  <strong>{formatNumber(stats.total)}</strong>
+                  <span>کل مشتریان</span>
+                </div>
+              </div>
+
+              <ul className="crm-legend">
+                <li>
+                  <span className="crm-legend-label">
+                    <span
+                      className="crm-legend-dot"
+                      style={{ background: "var(--dash-green, #63846c)" }}
+                    />
+                    فعال
+                  </span>
+                  <strong>
+                    {formatNumber(stats.active)} ·{" "}
+                    {formatPercent(stats.active, stats.total)}
+                  </strong>
+                </li>
+                <li>
+                  <span className="crm-legend-label">
+                    <span
+                      className="crm-legend-dot"
+                      style={{ background: "#e9dbd1" }}
+                    />
+                    غیرفعال
+                  </span>
+                  <strong>
+                    {formatNumber(stats.inactive)} ·{" "}
+                    {formatPercent(stats.inactive, stats.total)}
+                  </strong>
+                </li>
+              </ul>
+            </div>
+          ) : (
+            <EmptyState
+              icon={UsersRound}
+              title="هنوز مشتری‌ای ثبت نشده"
+              description="پس از ثبت مشتریان، وضعیت آن‌ها اینجا نمایش داده می‌شود."
+              compact
+              action={
+                <Link
+                  to="/dashboard/customers?add=1"
+                  className="crm-btn crm-btn-primary crm-btn-sm"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  افزودن مشتری
+                </Link>
+              }
+            />
+          )}
         </article>
       </section>
 
@@ -175,19 +305,90 @@ export default function Overview() {
               <p>آخرین مشتریان ثبت‌شده</p>
             </div>
 
-            <a href="/dashboard/customers" className="view-all">
+            <Link to="/dashboard/customers" className="view-all">
               مشاهده همه
-              <ArrowLeft size={16} />
-            </a>
+              <ArrowLeft size={16} aria-hidden="true" />
+            </Link>
           </div>
 
-          <div className="customers-empty">
-            <EmptyState
-              icon={UsersRound}
-              title="مشتری‌ای برای نمایش وجود ندارد"
-              description="مشتریان ثبت‌شده در این بخش نمایش داده می‌شوند."
-            />
-          </div>
+          {recentCustomers.length > 0 ? (
+            <div className="customers-table-wrapper">
+              <table className="customers-table">
+                <thead>
+                  <tr>
+                    <th scope="col">مشتری</th>
+                    <th scope="col">شماره تماس</th>
+                    <th scope="col">آخرین فعالیت</th>
+                    <th scope="col">وضعیت</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {recentCustomers.map((customer) => {
+                    const lastActivity = getLastActivity(customer, interactions);
+                    const isActive = customer.status === "active";
+
+                    return (
+                      <tr key={customer.id}>
+                        <td>
+                          <div className="customer-info">
+                            <span className="customer-avatar" aria-hidden="true">
+                              {customer.name.trim().charAt(0)}
+                            </span>
+                            <div>
+                              <strong>{customer.name}</strong>
+                              <span>{customer.email || customer.phone}</span>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td>
+                          <span className="crm-ltr" dir="ltr">
+                            {customer.phone}
+                          </span>
+                        </td>
+
+                        <td>
+                          {lastActivity
+                            ? formatShortDate(lastActivity)
+                            : "—"}
+                        </td>
+
+                        <td>
+                          <span
+                            className={`customer-status ${
+                              isActive ? "active" : "inactive"
+                            }`}
+                          >
+                            <span aria-hidden="true" />
+                            {isActive ? "فعال" : "غیرفعال"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="customers-empty">
+              <EmptyState
+                icon={UsersRound}
+                title="مشتری‌ای برای نمایش وجود ندارد"
+                description="مشتریان ثبت‌شده در این بخش نمایش داده می‌شوند."
+                compact
+                action={
+                  <Link
+                    to="/dashboard/customers?add=1"
+                    className="crm-btn crm-btn-primary crm-btn-sm"
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    افزودن اولین مشتری
+                  </Link>
+                }
+              />
+            </div>
+          )}
         </article>
 
         <article className="dashboard-panel interactions-panel">
@@ -196,24 +397,86 @@ export default function Overview() {
               <h2>تعاملات اخیر</h2>
               <p>آخرین ارتباطات با مشتریان</p>
             </div>
-
-            <button className="card-more">
-              <MoreHorizontal size={20} />
-            </button>
           </div>
 
-          <div className="interactions-empty">
-            <EmptyState
-              icon={MessageSquareText}
-              title="تعاملاتی ثبت نشده است"
-              description="تماس‌ها، پیام‌ها و جلسات ثبت‌شده اینجا نمایش داده می‌شوند."
-            />
-          </div>
+          {recentInteractions.length > 0 ? (
+            <>
+              <div className="interaction-list">
+                {recentInteractions.map((interaction) => {
+                  const type = getInteractionType(interaction.type);
+                  const Icon = type.icon;
+                  const customer = customerById.get(interaction.customerId);
 
-          <a href="/dashboard/interactions" className="interaction-view-all">
-            مشاهده تمام تعاملات
-            <ArrowLeft size={16} />
-          </a>
+                  return (
+                    <div className="interaction-item" key={interaction.id}>
+                      <div className={`interaction-icon ${type.tone}`}>
+                        <Icon size={18} aria-hidden="true" />
+                      </div>
+
+                      <div className="interaction-details">
+                        <strong>
+                          {type.label}
+                          {customer ? ` با ${customer.name}` : ""}
+                        </strong>
+
+                        <span>
+                          {interaction.note ||
+                            (customer
+                              ? "بدون توضیحات"
+                              : "مشتری حذف شده است")}
+                        </span>
+
+                        <small>
+                          <CalendarDays size={12} aria-hidden="true" />
+                          {formatShortDate(interaction.date)}
+                        </small>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Link
+                to="/dashboard/interactions"
+                className="interaction-view-all"
+              >
+                مشاهده تمام تعاملات
+                <ArrowLeft size={16} aria-hidden="true" />
+              </Link>
+            </>
+          ) : (
+            <div className="interactions-empty">
+              <EmptyState
+                icon={MessageSquareText}
+                title="تعاملاتی ثبت نشده است"
+                description={
+                  hasCustomers
+                    ? "تماس‌ها، پیام‌ها و جلسات ثبت‌شده اینجا نمایش داده می‌شوند."
+                    : "پس از افزودن مشتری، می‌توانید تعاملات را ثبت کنید."
+                }
+                compact
+                action={
+                  hasCustomers ? (
+                    <Link
+                      to="/dashboard/interactions?add=1"
+                      className="crm-btn crm-btn-primary crm-btn-sm"
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      ثبت تعامل
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/dashboard/customers?add=1"
+                      className="crm-btn crm-btn-primary crm-btn-sm"
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      افزودن مشتری
+                    </Link>
+                  )
+                }
+              />
+            </div>
+          )}
         </article>
       </section>
     </div>

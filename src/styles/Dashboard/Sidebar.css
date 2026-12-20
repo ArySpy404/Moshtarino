@@ -17,7 +17,10 @@
   background: var(--dash-surface);
   border-left: 1px solid var(--dash-border);
 
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #e2d3c8 transparent;
   flex-shrink: 0;
   z-index: 50;
 }
@@ -143,7 +146,8 @@
 .sidebar-help-content span {
   font-size: 9px;
   color: var(--dash-muted);
-  white-space: nowrap;
+  line-height: 1.7;
+  white-space: normal;
 }
 
 .sidebar-add-button {
@@ -162,6 +166,7 @@
 
   background: var(--dash-primary);
   color: #fff;
+  text-decoration: none;
 
   font-size: 11px;
   font-weight: 700;
@@ -253,6 +258,37 @@
   }
 }
 
+/*Mobile drawer*/
+
+.sidebar-mobile-head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid var(--dash-border);
+  color: var(--dash-secondary, #59413a);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sidebar-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: var(--dash-surface-soft, #faf7f3);
+  color: var(--dash-primary, #713f30);
+  cursor: pointer;
+}
+
+.sidebar-overlay {
+  display: none;
+}
+
 /*Responsive*/
 
 @media (max-width: 1200px) {
@@ -272,5 +308,41 @@
 @media (max-width: 700px) {
   .dashboard-sidebar {
     display: none;
+  }
+
+  .dashboard-sidebar.is-open {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 260;
+    display: flex;
+    width: min(282px, 84vw);
+    min-width: 0;
+    height: 100dvh;
+    padding-top: 14px;
+    border-left: 1px solid var(--dash-border);
+    box-shadow: -18px 0 44px rgba(48, 39, 37, 0.2);
+  }
+
+  .dashboard-sidebar.is-open .sidebar-mobile-head {
+    display: flex;
+  }
+
+  .dashboard-sidebar.is-open .sidebar-heading {
+    display: none;
+  }
+
+  .sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: rgba(48, 39, 37, 0.42);
+    cursor: pointer;
   }
 }

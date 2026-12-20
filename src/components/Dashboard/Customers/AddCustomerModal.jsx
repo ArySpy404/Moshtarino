@@ -1,169 +1,164 @@
-import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { useState } from "react";
+import Modal from "../../ui/Modal";
+import { isValidEmail, isValidPhone } from "../../../data/validation";
 
-function formatToday() {
-  return new Intl.DateTimeFormat("fa-IR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
-}
+export default function AddCustomerModal({ customer = null, onClose, onSubmit }) {
+  const isEdit = Boolean(customer);
 
-function createCustomerId() {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-
-  return Date.now().toString(36);
-}
-
-export default function AddCustomerModal({ onClose, onSubmit }) {
   const [form, setForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    status: "active",
+    name: customer?.name ?? "",
+    phone: customer?.phone ?? "",
+    email: customer?.email ?? "",
+    status: customer?.status ?? "active",
   });
-  const nameInputRef = useRef(null);
-
-  useEffect(() => {
-    nameInputRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  const [error, setError] = useState("");
+  const [touched, setTouched] = useState({});
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    setError("");
+  };
+
+  const handleBlur = (event) => {
+    setTouched((prev) => ({ ...prev, [event.target.name]: true }));
+  };
+
+  const fieldErrors = {
+    name:
+      touched.name && form.name.trim().length > 0 && form.name.trim().length < 2
+        ? "نام باید حداقل ۲ حرف باشد."
+        : "",
+    phone:
+      touched.phone && form.phone.trim() && !isValidPhone(form.phone)
+        ? "شماره تماس معتبر نیست."
+        : "",
+    email:
+      touched.email && form.email.trim() && !isValidEmail(form.email)
+        ? "ایمیل معتبر نیست."
+        : "",
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    const name = form.name.trim();
-    const phone = form.phone.trim();
+    if (!form.name.trim() || !form.phone.trim()) {
+      setError("نام مشتری و شماره تماس الزامی هستند.");
+      return;
+    }
 
-    if (!name || !phone) return;
-
-    onSubmit({
-      id: createCustomerId(),
-      name,
-      phone,
-      email: form.email.trim(),
+    const result = onSubmit({
+      name: form.name,
+      phone: form.phone,
+      email: form.email,
       status: form.status,
-      createdAt: new Date().toISOString(),
-      lastActivity: formatToday(),
     });
+
+    if (result && result.ok === false) {
+      setError(result.error || "ثبت اطلاعات ممکن نشد.");
+      return;
+    }
+
+    onClose();
   };
 
   return (
-    <div
-      className="customers-modal-overlay"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <Modal
+      title={isEdit ? "ویرایش اطلاعات مشتری" : "افزودن مشتری جدید"}
+      titleId="customer-modal-title"
+      onClose={onClose}
     >
-      <div
-        className="customers-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-customer-title"
-      >
-        <div className="customers-modal-header">
-          <h2 id="add-customer-title">افزودن مشتری جدید</h2>
+      <form className="crm-form-stack" onSubmit={handleSubmit} noValidate>
+        {error && (
+          <div className="crm-notice crm-notice-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        <div className="crm-field">
+          <label htmlFor="customer-name">نام و نام خانوادگی</label>
+          <input
+            id="customer-name"
+            name="name"
+            type="text"
+            value={form.name}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            placeholder="نام مشتری را وارد کنید"
+            autoComplete="name"
+            aria-invalid={fieldErrors.name ? "true" : undefined}
+            required
+          />
+          {fieldErrors.name && (
+            <p className="crm-field-hint">{fieldErrors.name}</p>
+          )}
+        </div>
+
+        <div className="crm-field">
+          <label htmlFor="customer-phone">شماره تماس</label>
+          <input
+            id="customer-phone"
+            name="phone"
+            type="tel"
+            value={form.phone}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            placeholder="شماره تماس را وارد کنید"
+            autoComplete="tel"
+            inputMode="tel"
+            aria-invalid={fieldErrors.phone ? "true" : undefined}
+            required
+          />
+          {fieldErrors.phone && (
+            <p className="crm-field-hint">{fieldErrors.phone}</p>
+          )}
+        </div>
+
+        <div className="crm-field">
+          <label htmlFor="customer-email">ایمیل</label>
+          <input
+            id="customer-email"
+            name="email"
+            type="email"
+            value={form.email}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            placeholder="example@email.com"
+            autoComplete="email"
+            aria-invalid={fieldErrors.email ? "true" : undefined}
+          />
+          {fieldErrors.email && (
+            <p className="crm-field-hint">{fieldErrors.email}</p>
+          )}
+        </div>
+
+        <div className="crm-field">
+          <label htmlFor="customer-status">وضعیت</label>
+          <select
+            id="customer-status"
+            name="status"
+            value={form.status}
+            onChange={handleChange}
+          >
+            <option value="active">فعال</option>
+            <option value="inactive">غیرفعال</option>
+          </select>
+        </div>
+
+        <div className="crm-modal-footer">
+          <button type="submit" className="crm-btn crm-btn-primary">
+            {isEdit ? "ذخیره تغییرات" : "ثبت مشتری"}
+          </button>
 
           <button
             type="button"
-            className="customers-modal-close"
+            className="crm-btn crm-btn-outline"
             onClick={onClose}
-            aria-label="بستن"
           >
-            <X size={19} aria-hidden="true" />
+            انصراف
           </button>
         </div>
-
-        <form className="customers-form" onSubmit={handleSubmit}>
-          <div className="customers-field">
-            <label htmlFor="customer-name">نام و نام خانوادگی</label>
-            <input
-              ref={nameInputRef}
-              id="customer-name"
-              name="name"
-              type="text"
-              value={form.name}
-              onChange={handleChange}
-              placeholder="نام مشتری را وارد کنید"
-              autoComplete="name"
-              required
-            />
-          </div>
-
-          <div className="customers-field">
-            <label htmlFor="customer-phone">شماره تماس</label>
-            <input
-              id="customer-phone"
-              name="phone"
-              type="tel"
-              value={form.phone}
-              onChange={handleChange}
-              placeholder="شماره تماس را وارد کنید"
-              autoComplete="tel"
-              inputMode="tel"
-              required
-            />
-          </div>
-
-          <div className="customers-field">
-            <label htmlFor="customer-email">ایمیل</label>
-            <input
-              id="customer-email"
-              name="email"
-              type="email"
-              value={form.email}
-              onChange={handleChange}
-              placeholder="example@email.com"
-              autoComplete="email"
-            />
-          </div>
-
-          <div className="customers-field">
-            <label htmlFor="customer-status">وضعیت</label>
-            <select
-              id="customer-status"
-              name="status"
-              value={form.status}
-              onChange={handleChange}
-            >
-              <option value="active">فعال</option>
-              <option value="inactive">غیرفعال</option>
-            </select>
-          </div>
-
-          <div className="customers-modal-actions">
-            <button
-              type="submit"
-              className="customers-btn customers-btn-primary"
-            >
-              ثبت مشتری
-            </button>
-
-            <button
-              type="button"
-              className="customers-btn customers-btn-outline"
-              onClick={onClose}
-            >
-              انصراف
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import Navbar from "../Navbar";
-import Sidebar from "../Sidebar";
+import { useSearchParams } from "react-router-dom";
+import DashboardLayout from "../DashboardLayout";
 import CustomersMain from "./Customers.main";
 import AddCustomerModal from "./AddCustomerModal";
 import CustomerDetailsModal from "./CustomerDetailsModal";
+import ConfirmDialog from "../../ui/ConfirmDialog";
+import { useToast } from "../../ui/Toast";
+import { useCrm } from "../../../data/CrmContext";
+import { getLastActivity } from "../../../data/selectors";
+import { formatDate } from "../../../utils/format";
 
 const EXPORT_HEADERS = [
   "نام مشتری",
@@ -11,6 +16,7 @@ const EXPORT_HEADERS = [
   "ایمیل",
   "آخرین فعالیت",
   "وضعیت",
+  "تاریخ ثبت",
 ];
 
 function escapeCsvCell(value) {
@@ -18,14 +24,19 @@ function escapeCsvCell(value) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
-function buildCustomersCsv(customers) {
-  const rows = customers.map((customer) => [
-    customer.name,
-    customer.phone,
-    customer.email,
-    customer.lastActivity,
-    customer.status === "active" ? "فعال" : "غیرفعال",
-  ]);
+function buildCustomersCsv(customers, interactions) {
+  const rows = customers.map((customer) => {
+    const lastActivity = getLastActivity(customer, interactions);
+
+    return [
+      customer.name,
+      customer.phone,
+      customer.email,
+      lastActivity ? formatDate(lastActivity) : "",
+      customer.status === "active" ? "فعال" : "غیرفعال",
+      formatDate(customer.createdAt),
+    ];
+  });
 
   return (
     "\uFEFF" +
@@ -36,31 +47,88 @@ function buildCustomersCsv(customers) {
 }
 
 export default function Customers() {
-  const [customers, setCustomers] = useState([]);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
-  const [notice, setNotice] = useState("");
+  const {
+    customers,
+    interactions,
+    addCustomer,
+    updateCustomer,
+    deleteCustomer,
+  } = useCrm();
+  const showToast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [modal, setModal] = useState(null);
+  const [detailsId, setDetailsId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
-    if (!notice) return undefined;
+    const q = searchParams.get("q");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
 
-    const timeoutId = setTimeout(() => setNotice(""), 3200);
-    return () => clearTimeout(timeoutId);
-  }, [notice]);
+  useEffect(() => {
+    if (searchParams.get("add") !== "1") return;
 
-  const handleAddCustomer = useCallback((customer) => {
-    setCustomers((prev) => [customer, ...prev]);
-    setIsAddModalOpen(false);
-    setNotice("مشتری جدید با موفقیت ثبت شد.");
+    setModal({ mode: "add" });
+
+    const next = new URLSearchParams(searchParams);
+    next.delete("add");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const selectedCustomer = detailsId
+    ? customers.find((customer) => customer.id === detailsId) ?? null
+    : null;
+
+  const editingCustomer =
+    modal?.mode === "edit"
+      ? customers.find((customer) => customer.id === modal.customerId) ?? null
+      : null;
+
+  const handleSave = useCallback(
+    (input) => {
+      if (modal?.mode === "edit") {
+        const result = updateCustomer(modal.customerId, input);
+        if (result.ok) showToast("اطلاعات مشتری با موفقیت ویرایش شد.");
+        return result;
+      }
+
+      const result = addCustomer(input);
+      if (result.ok) showToast("مشتری جدید با موفقیت ثبت شد.");
+      return result;
+    },
+    [modal, addCustomer, updateCustomer, showToast],
+  );
+
+  const handleEdit = useCallback((customer) => {
+    setDetailsId(null);
+    setModal({ mode: "edit", customerId: customer.id });
   }, []);
+
+  const handleDeleteConfirm = useCallback(() => {
+    if (!deleteTarget) return;
+
+    const result = deleteCustomer(deleteTarget.id);
+    if (result.ok) {
+      showToast("مشتری و تعاملات مرتبط با او حذف شد.");
+      setDetailsId((current) =>
+        current === deleteTarget.id ? null : current,
+      );
+    } else {
+      showToast(result.error || "حذف مشتری ممکن نشد.", "error");
+    }
+
+    setDeleteTarget(null);
+  }, [deleteTarget, deleteCustomer, showToast]);
 
   const handleExport = useCallback(() => {
     if (customers.length === 0) {
-      setNotice("هنوز مشتری‌ای برای خروجی گرفتن ثبت نشده است.");
+      showToast("هنوز مشتری‌ای برای خروجی گرفتن ثبت نشده است.", "error");
       return;
     }
 
-    const blob = new Blob([buildCustomersCsv(customers)], {
+    const blob = new Blob([buildCustomersCsv(customers, interactions)], {
       type: "text/csv;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
@@ -72,49 +140,56 @@ export default function Customers() {
     link.click();
     link.remove();
 
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setNotice("فایل خروجی مشتریان دانلود شد.");
-  }, [customers]);
-
-  const closeAddModal = useCallback(() => setIsAddModalOpen(false), []);
-  const closeDetailsModal = useCallback(() => setSelectedCustomer(null), []);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("فایل خروجی مشتریان دانلود شد.");
+  }, [customers, interactions, showToast]);
 
   return (
-    <div className="dashboard customers-page" dir="rtl">
-      <Navbar />
+    <DashboardLayout>
+      <CustomersMain
+        customers={customers}
+        interactions={interactions}
+        search={search}
+        onSearchChange={setSearch}
+        onAddCustomer={() => setModal({ mode: "add" })}
+        onViewCustomer={(customer) => setDetailsId(customer.id)}
+        onEditCustomer={handleEdit}
+        onDeleteCustomer={setDeleteTarget}
+        onExport={handleExport}
+      />
 
-      <div className="dashboard-layout">
-        <Sidebar />
-
-        <main className="dashboard-main customers-main">
-          <CustomersMain
-            customers={customers}
-            onAddCustomer={() => setIsAddModalOpen(true)}
-            onViewCustomer={setSelectedCustomer}
-            onExport={handleExport}
-          />
-        </main>
-      </div>
-
-      {isAddModalOpen && (
+      {modal && (
         <AddCustomerModal
-          onClose={closeAddModal}
-          onSubmit={handleAddCustomer}
+          customer={editingCustomer}
+          onClose={() => setModal(null)}
+          onSubmit={handleSave}
         />
       )}
 
       {selectedCustomer && (
         <CustomerDetailsModal
           customer={selectedCustomer}
-          onClose={closeDetailsModal}
+          interactions={interactions}
+          onClose={() => setDetailsId(null)}
+          onEdit={handleEdit}
         />
       )}
 
-      {notice && (
-        <div className="customers-toast" role="status">
-          {notice}
-        </div>
+      {deleteTarget && (
+        <ConfirmDialog
+          title="حذف مشتری"
+          confirmLabel="حذف مشتری"
+          message={
+            <>
+              آیا از حذف مشتری «<strong>{deleteTarget.name}</strong>» مطمئن
+              هستید؟ تمام تعاملات ثبت‌شده برای این مشتری نیز حذف می‌شود و این
+              عملیات قابل بازگشت نیست.
+            </>
+          }
+          onConfirm={handleDeleteConfirm}
+          onCancel={() => setDeleteTarget(null)}
+        />
       )}
-    </div>
+    </DashboardLayout>
   );
 }

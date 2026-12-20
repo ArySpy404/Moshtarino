@@ -1,31 +1,69 @@
-import { Search, Bell, ChevronDown, Menu, UserRound } from "lucide-react";
+import { useState } from "react";
+import { Search, Bell, Menu, UserRound } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import "../../styles/Dashboard/Navbar.css";
-import { Link } from "react-router-dom";
+import { useCrm } from "../../data/CrmContext";
 
-export default function Navbar({ unreadCount = 0 }) {
+export default function Navbar({ onMenuClick, sidebarOpen = false }) {
+  const { unreadCount, settings } = useCrm();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+
+  const displayName = settings.ownerName || "حساب کاربری";
+  const roleLabel = settings.businessName || "مدیر کسب‌وکار";
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    const term = query.trim();
+
+    navigate(
+      term
+        ? `/dashboard/customers?q=${encodeURIComponent(term)}`
+        : "/dashboard/customers",
+    );
+  };
+
   return (
     <header className="dashboard-navbar">
       <div className="navbar-right">
-        <button className="navbar-menu">
+        <button
+          type="button"
+          className="navbar-menu"
+          onClick={onMenuClick}
+          aria-label={sidebarOpen ? "بستن منو" : "باز کردن منو"}
+          aria-expanded={sidebarOpen}
+          aria-controls="dashboard-sidebar"
+        >
           <Menu size={21} />
         </button>
 
-        <div className="navbar-brand">
-          <span className="brand-icon"></span>
+        <Link to="/dashboard" className="navbar-brand">
+          <span className="brand-icon" aria-hidden="true"></span>
           <span>مشترینو</span>
-        </div>
+        </Link>
       </div>
 
-      <div className="navbar-search">
-        <Search size={19} />
-        <input type="text" placeholder="جست‌وجو در مشتریان، تعاملات و..." />
-      </div>
+      <form className="navbar-search" role="search" onSubmit={handleSearch}>
+        <Search size={19} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="جست‌وجو در مشتریان..."
+          aria-label="جست‌وجو در مشتریان"
+        />
+      </form>
 
       <div className="navbar-left">
         <Link
-          to="/notofications"
+          to="/dashboard/notifications"
           className="navbar-icon-button"
-          aria-label={`اعلان‌ها، ${unreadCount} اعلان خوانده‌نشده`}
+          aria-label={
+            unreadCount > 0
+              ? `اعلان‌ها، ${unreadCount} اعلان خوانده‌نشده`
+              : "اعلان‌ها"
+          }
+          title="اعلان‌ها"
         >
           <Bell size={20} />
 
@@ -38,16 +76,20 @@ export default function Navbar({ unreadCount = 0 }) {
 
         <div className="navbar-divider" />
 
-        <button className="navbar-profile">
+        <Link
+          to="/dashboard/settings"
+          className="navbar-profile"
+          title="تنظیمات حساب"
+        >
           <div className="profile-avatar">
             <UserRound size={20} />
           </div>
 
           <div className="profile-info">
-            <span className="profile-name">{}</span>
-            <span className="profile-role">مدیر کسب‌وکار</span>
+            <span className="profile-name">{displayName}</span>
+            <span className="profile-role">{roleLabel}</span>
           </div>
-        </button>
+        </Link>
       </div>
     </header>
   );

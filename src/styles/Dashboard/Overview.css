@@ -71,6 +71,18 @@
   color: #806c62;
 }
 
+.chart-total {
+  color: var(--dash-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.interaction-icon.brown {
+  background: #f1e4dc;
+  color: #8a5540;
+}
+
 .welcome-banner {
   position: absolute;
   left: 10px;

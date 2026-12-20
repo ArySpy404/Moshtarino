@@ -1,86 +1,116 @@
-import { useEffect } from "react";
-import { X } from "lucide-react";
+import Modal from "../../ui/Modal";
+import { getCustomerInteractions, getLastActivity } from "../../../data/selectors";
+import { getInteractionType } from "../../../data/constants";
+import { formatDate, formatShortDate } from "../../../utils/format";
+import { Pencil } from "lucide-react";
 
-export default function CustomerDetailsModal({ customer, onClose }) {
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") onClose();
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+export default function CustomerDetailsModal({
+  customer,
+  interactions = [],
+  onClose,
+  onEdit,
+}) {
+  if (!customer) return null;
 
   const isActive = customer.status === "active";
+  const lastActivity = getLastActivity(customer, interactions);
+  const customerInteractions = getCustomerInteractions(customer.id, interactions);
 
   const rows = [
     { label: "نام مشتری", value: customer.name || "—" },
     { label: "شماره تماس", value: customer.phone || "—", ltr: true },
     { label: "ایمیل", value: customer.email || "—", ltr: true },
-    { label: "آخرین فعالیت", value: customer.lastActivity || "—" },
+    { label: "تاریخ ثبت", value: formatDate(customer.createdAt) },
+    {
+      label: "آخرین فعالیت",
+      value: lastActivity ? formatShortDate(lastActivity) : "—",
+    },
   ];
 
   return (
-    <div
-      className="customers-modal-overlay"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="customers-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="customer-details-title"
-      >
-        <div className="customers-modal-header">
-          <h2 id="customer-details-title">اطلاعات مشتری</h2>
-
-          <button
-            type="button"
-            className="customers-modal-close"
-            onClick={onClose}
-            aria-label="بستن"
-          >
-            <X size={19} aria-hidden="true" />
-          </button>
-        </div>
-
-        <dl className="customer-details">
-          {rows.map((row) => (
-            <div className="customer-details-row" key={row.label}>
-              <dt>{row.label}</dt>
-              <dd
-                className={row.ltr ? "customer-ltr" : undefined}
-                dir={row.ltr ? "ltr" : undefined}
-              >
-                {row.value}
-              </dd>
-            </div>
-          ))}
-
-          <div className="customer-details-row">
-            <dt>وضعیت</dt>
-            <dd>
-              <span
-                className={`customer-status-badge ${
-                  isActive ? "active" : "inactive"
-                }`}
-              >
-                {isActive ? "فعال" : "غیرفعال"}
-              </span>
+    <Modal title="اطلاعات مشتری" titleId="customer-details-title" onClose={onClose}>
+      <dl className="customer-details">
+        {rows.map((row) => (
+          <div className="customer-details-row" key={row.label}>
+            <dt>{row.label}</dt>
+            <dd
+              className={row.ltr ? "customer-ltr" : undefined}
+              dir={row.ltr ? "ltr" : undefined}
+            >
+              {row.value}
             </dd>
           </div>
-        </dl>
+        ))}
+
+        <div className="customer-details-row">
+          <dt>وضعیت</dt>
+          <dd>
+            <span
+              className={`customer-status-badge ${
+                isActive ? "active" : "inactive"
+              }`}
+            >
+              {isActive ? "فعال" : "غیرفعال"}
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      {customerInteractions.length > 0 && (
+        <div className="customer-details-interactions">
+          <h3>تعاملات این مشتری</h3>
+
+          <div className="crm-list">
+            {customerInteractions.slice(0, 5).map((interaction) => {
+              const type = getInteractionType(interaction.type);
+              const Icon = type.icon;
+
+              return (
+                <div className="crm-list-item" key={interaction.id}>
+                  <div className={`crm-list-icon tone-${type.tone}`}>
+                    <Icon size={17} aria-hidden="true" />
+                  </div>
+
+                  <div className="crm-list-body">
+                    <strong>{type.label}</strong>
+                    <div className="crm-list-meta">
+                      <span>{formatShortDate(interaction.date)}</span>
+                    </div>
+                    {interaction.note && <p>{interaction.note}</p>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {customerInteractions.length > 5 && (
+            <p className="crm-field-hint">
+              و {customerInteractions.length - 5} تعامل دیگر
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="crm-modal-footer">
+        {onEdit && (
+          <button
+            type="button"
+            className="crm-btn crm-btn-outline"
+            onClick={() => onEdit(customer)}
+          >
+            <Pencil size={16} aria-hidden="true" />
+            ویرایش مشتری
+          </button>
+        )}
 
         <button
           type="button"
-          className="customers-btn customers-btn-outline customers-modal-full-btn"
+          className="crm-btn crm-btn-primary"
           onClick={onClose}
         >
           بستن
         </button>
       </div>
-    </div>
+    </Modal>
   );
 }

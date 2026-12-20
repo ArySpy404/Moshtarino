@@ -1,30 +1,33 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   ChevronDown,
   CircleCheck,
   Download,
   Eye,
   Home,
+  Pencil,
   Plus,
   Search,
+  Trash2,
   UserRoundPlus,
   UsersRound,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import "../../../styles/Dashboard/Customers.css";
 import EmptyCustomersIllustration from "../../../svg/Dashboard/customers-empty.svg";
+import { PAGE_SIZE } from "../../../data/constants";
+import {
+  getCustomerStats,
+  getLastActivity,
+  isNewCustomer,
+} from "../../../data/selectors";
+import { formatShortDate, toDate } from "../../../utils/format";
+import Pagination from "../../ui/Pagination";
 
-const NEW_CUSTOMER_DAYS = 30;
-
-function isNewCustomer(customer) {
-  if (!customer.createdAt) return false;
-
-  const createdAt = new Date(customer.createdAt);
-  const since = new Date();
-  since.setDate(since.getDate() - NEW_CUSTOMER_DAYS);
-
-  return createdAt >= since;
-}
+const collator = new Intl.Collator("fa");
 
 const statistics = [
   { key: "total", title: "کل مشتریان", icon: UsersRound, iconClass: "" },
@@ -42,49 +45,145 @@ const statistics = [
   },
 ];
 
+function getSortValue(customer, key) {
+  if (key === "name") return collator.compare(customer.name ?? "", "");
+  if (key === "status") return customer.status === "active" ? 0 : 1;
+  if (key === "lastActivity") {
+    return customer.lastActivityDate
+      ? toDate(customer.lastActivityDate).getTime()
+      : 0;
+  }
+  return toDate(customer.createdAt)?.getTime() ?? 0;
+}
+
+function sortCustomers(customers, sortKey, sortDir) {
+  return [...customers].sort((a, b) => {
+    let result;
+    if (sortKey === "name") {
+      result = collator.compare(a.name ?? "", b.name ?? "");
+    } else {
+      result = getSortValue(a, sortKey) - getSortValue(b, sortKey);
+    }
+
+    return sortDir === "asc" ? result : -result;
+  });
+}
+
+function SortHeader({ label, sortKey, sort, onSort }) {
+  const isActive = sort.key === sortKey;
+  const Icon = !isActive
+    ? ArrowUpDown
+    : sort.dir === "asc"
+      ? ArrowUp
+      : ArrowDown;
+
+  return (
+    <th
+      scope="col"
+      aria-sort={
+        isActive
+          ? sort.dir === "asc"
+            ? "ascending"
+            : "descending"
+          : "none"
+      }
+    >
+      <button
+        type="button"
+        className={`sort-button ${isActive ? "active" : ""}`.trim()}
+        onClick={() => onSort(sortKey)}
+      >
+        {label}
+        <Icon size={14} aria-hidden="true" />
+      </button>
+    </th>
+  );
+}
+
 export default function CustomersMain({
   customers = [],
+  interactions = [],
+  search = "",
+  onSearchChange,
   onAddCustomer,
   onViewCustomer,
+  onEditCustomer,
+  onDeleteCustomer,
   onExport,
 }) {
-  const [search, setSearch] = useState("");
   const [group, setGroup] = useState("all");
   const [status, setStatus] = useState("all");
+  const [sort, setSort] = useState({ key: "createdAt", dir: "desc" });
+  const [page, setPage] = useState(1);
 
   const hasCustomers = customers.length > 0;
-
   const stats = useMemo(
-    () => ({
-      total: customers.length,
-      active: customers.filter((customer) => customer.status === "active")
-        .length,
-      new: customers.filter(isNewCustomer).length,
-    }),
-    [customers],
+    () => getCustomerStats(customers, interactions),
+    [customers, interactions],
+  );
+
+  const enrichedCustomers = useMemo(
+    () =>
+      customers.map((customer) => ({
+        ...customer,
+        lastActivityDate: getLastActivity(customer, interactions),
+      })),
+    [customers, interactions],
   );
 
   const filteredCustomers = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    return customers.filter((customer) => {
+    const filtered = enrichedCustomers.filter((customer) => {
       const matchesSearch =
         !term ||
         customer.name?.toLowerCase().includes(term) ||
         customer.phone?.toLowerCase().includes(term) ||
         customer.email?.toLowerCase().includes(term);
 
-      const matchesGroup = group === "all" || isNewCustomer(customer);
+      const matchesGroup =
+        group === "all" || (group === "new" && isNewCustomer(customer));
       const matchesStatus = status === "all" || customer.status === status;
 
       return matchesSearch && matchesGroup && matchesStatus;
     });
-  }, [customers, search, group, status]);
 
-  const showEmptyState = filteredCustomers.length === 0;
+    return sortCustomers(filtered, sort.key, sort.dir);
+  }, [enrichedCustomers, search, group, status, sort]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, group, status, sort.key, sort.dir]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredCustomers.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+
+  const visibleCustomers = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredCustomers.slice(start, start + PAGE_SIZE);
+  }, [filteredCustomers, safePage]);
+
+  const hasActiveFilters =
+    search.trim() !== "" || group !== "all" || status !== "all";
+
+  const clearFilters = () => {
+    onSearchChange?.("");
+    setGroup("all");
+    setStatus("all");
+  };
+
+  const handleSort = (key) => {
+    setSort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "lastActivity" ? "desc" : "asc" },
+    );
+  };
+
+  const showEmptyState = visibleCustomers.length === 0;
 
   return (
-    <div className="customers-content">
+    <div className="customers-content customers-page">
       <nav className="customers-breadcrumb" aria-label="مسیر صفحه">
         <Home size={15} aria-hidden="true" />
         <Link to="/dashboard">داشبورد</Link>
@@ -151,8 +250,8 @@ export default function CustomersMain({
             <input
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="جستجوی نام یا شماره تماس"
+              onChange={(event) => onSearchChange?.(event.target.value)}
+              placeholder="جستجوی نام، شماره تماس یا ایمیل"
               aria-label="جستجوی مشتری"
             />
           </div>
@@ -183,84 +282,130 @@ export default function CustomersMain({
           </div>
         </div>
 
-        <div className="customers-table-wrapper">
-          <table className="customers-list-table">
-            <colgroup>
-              <col className="col-name" />
-              <col className="col-phone" />
-              <col className="col-email" />
-              <col className="col-activity" />
-              <col className="col-status" />
-              <col className="col-actions" />
-            </colgroup>
+        {!showEmptyState && (
+          <div className="customers-table-wrapper">
+            <table className="customers-list-table">
+              <colgroup>
+                <col className="col-name" />
+                <col className="col-phone" />
+                <col className="col-email" />
+                <col className="col-activity" />
+                <col className="col-status" />
+                <col className="col-actions" />
+              </colgroup>
 
-            <thead>
-              <tr>
-                <th scope="col">نام مشتری</th>
-                <th scope="col">شماره تماس</th>
-                <th scope="col">ایمیل</th>
-                <th scope="col">آخرین فعالیت</th>
-                <th scope="col">وضعیت</th>
-                <th scope="col">عملیات</th>
-              </tr>
-            </thead>
+              <thead>
+                <tr>
+                  <SortHeader
+                    label="نام مشتری"
+                    sortKey="name"
+                    sort={sort}
+                    onSort={handleSort}
+                  />
+                  <th scope="col">شماره تماس</th>
+                  <th scope="col">ایمیل</th>
+                  <SortHeader
+                    label="آخرین فعالیت"
+                    sortKey="lastActivity"
+                    sort={sort}
+                    onSort={handleSort}
+                  />
+                  <SortHeader
+                    label="وضعیت"
+                    sortKey="status"
+                    sort={sort}
+                    onSort={handleSort}
+                  />
+                  <th scope="col">عملیات</th>
+                </tr>
+              </thead>
 
-            <tbody>
-              {filteredCustomers.map((customer) => {
-                const isActive = customer.status === "active";
+              <tbody>
+                {visibleCustomers.map((customer) => {
+                  const isActive = customer.status === "active";
 
-                return (
-                  <tr key={customer.id}>
-                    <td>
-                      <div className="customer-cell">
-                        <span className="customer-cell-avatar" aria-hidden="true">
-                          {customer.name?.trim().charAt(0)}
+                  return (
+                    <tr key={customer.id}>
+                      <td>
+                        <div className="customer-cell">
+                          <span
+                            className="customer-cell-avatar"
+                            aria-hidden="true"
+                          >
+                            {customer.name?.trim().charAt(0)}
+                          </span>
+                          <strong>{customer.name}</strong>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className="customer-ltr" dir="ltr">
+                          {customer.phone || "—"}
                         </span>
-                        <strong>{customer.name}</strong>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td>
-                      <span className="customer-ltr" dir="ltr">
-                        {customer.phone || "—"}
-                      </span>
-                    </td>
+                      <td>
+                        <span className="customer-ltr" dir="ltr">
+                          {customer.email || "—"}
+                        </span>
+                      </td>
 
-                    <td>
-                      <span className="customer-ltr" dir="ltr">
-                        {customer.email || "—"}
-                      </span>
-                    </td>
+                      <td>
+                        {customer.lastActivityDate
+                          ? formatShortDate(customer.lastActivityDate)
+                          : "—"}
+                      </td>
 
-                    <td>{customer.lastActivity || "—"}</td>
+                      <td>
+                        <span
+                          className={`customer-status-badge ${
+                            isActive ? "active" : "inactive"
+                          }`}
+                        >
+                          {isActive ? "فعال" : "غیرفعال"}
+                        </span>
+                      </td>
 
-                    <td>
-                      <span
-                        className={`customer-status-badge ${
-                          isActive ? "active" : "inactive"
-                        }`}
-                      >
-                        {isActive ? "فعال" : "غیرفعال"}
-                      </span>
-                    </td>
+                      <td>
+                        <div className="customer-row-actions">
+                          <button
+                            type="button"
+                            className="customer-row-action"
+                            onClick={() => onViewCustomer?.(customer)}
+                            aria-label={`مشاهده اطلاعات ${customer.name}`}
+                            title="مشاهده جزئیات"
+                          >
+                            <Eye size={17} aria-hidden="true" />
+                          </button>
 
-                    <td>
-                      <button
-                        type="button"
-                        className="customer-row-action"
-                        onClick={() => onViewCustomer?.(customer)}
-                        aria-label={`مشاهده اطلاعات ${customer.name}`}
-                        title="مشاهده جزئیات"
-                      >
-                        <Eye size={17} aria-hidden="true" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          <button
+                            type="button"
+                            className="customer-row-action"
+                            onClick={() => onEditCustomer?.(customer)}
+                            aria-label={`ویرایش ${customer.name}`}
+                            title="ویرایش مشتری"
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </button>
+
+                          <button
+                            type="button"
+                            className="customer-row-action danger"
+                            onClick={() => onDeleteCustomer?.(customer)}
+                            aria-label={`حذف ${customer.name}`}
+                            title="حذف مشتری"
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {showEmptyState && (
           <div className="customers-empty">
@@ -272,9 +417,7 @@ export default function CustomersMain({
             />
 
             <h3>
-              {hasCustomers
-                ? "مشتری‌ای پیدا نشد"
-                : "هنوز مشتری‌ای ثبت نشده"}
+              {hasCustomers ? "مشتری‌ای پیدا نشد" : "هنوز مشتری‌ای ثبت نشده"}
             </h3>
 
             <p>
@@ -292,7 +435,28 @@ export default function CustomersMain({
                 افزودن اولین مشتری
               </button>
             )}
+
+            {hasCustomers && hasActiveFilters && (
+              <button
+                type="button"
+                className="customers-btn customers-btn-outline"
+                onClick={clearFilters}
+              >
+                پاک کردن فیلترها
+              </button>
+            )}
           </div>
+        )}
+
+        {filteredCustomers.length > 0 && (
+          <Pagination
+            page={safePage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            total={filteredCustomers.length}
+            pageSize={PAGE_SIZE}
+            itemLabel="مشتری"
+          />
         )}
       </section>
     </div>

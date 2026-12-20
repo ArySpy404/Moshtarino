@@ -9,9 +9,9 @@ import {
   Headset,
   Plus,
   ChevronLeft,
+  X,
 } from "lucide-react";
 import "../../styles/Dashboard/Sidebar.css";
-
 import { Link, NavLink } from "react-router-dom";
 
 const menuItems = [
@@ -43,9 +43,24 @@ const menuItems = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose }) {
   return (
-    <aside className="dashboard-sidebar">
+    <aside
+      id="dashboard-sidebar"
+      className={`dashboard-sidebar ${open ? "is-open" : ""}`.trim()}
+    >
+      <div className="sidebar-mobile-head">
+        <span>منوی اصلی</span>
+        <button
+          type="button"
+          className="sidebar-close"
+          onClick={onClose}
+          aria-label="بستن منو"
+        >
+          <X size={19} aria-hidden="true" />
+        </button>
+      </div>
+
       <div className="sidebar-heading">
         <span>منوی اصلی</span>
       </div>
@@ -103,10 +118,10 @@ export default function Sidebar() {
         <ChevronLeft size={17} />
       </Link>
 
-      <button className="sidebar-add-button">
+      <Link to="/dashboard/customers?add=1" className="sidebar-add-button">
         <Plus size={19} />
         <span>افزودن مشتری جدید</span>
-      </button>
+      </Link>
 
       <NavLink to="/" className="sidebar-logout">
         <LogOut size={19} />

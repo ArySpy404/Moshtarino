@@ -375,7 +375,7 @@
 
 .customers-list-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 840px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -385,7 +385,7 @@
 }
 
 .customers-list-table .col-phone {
-  width: 17%;
+  width: 15%;
 }
 
 .customers-list-table .col-email {
@@ -393,15 +393,56 @@
 }
 
 .customers-list-table .col-activity {
-  width: 17%;
-}
-
-.customers-list-table .col-status {
   width: 15%;
 }
 
+.customers-list-table .col-status {
+  width: 11%;
+}
+
 .customers-list-table .col-actions {
-  width: 16%;
+  width: 24%;
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.sort-button svg {
+  color: #b3a096;
+}
+
+.sort-button:hover,
+.sort-button.active {
+  color: var(--customers-heading);
+}
+
+.sort-button.active svg {
+  color: var(--customers-primary);
+}
+
+.sort-button:focus-visible {
+  outline: 2px solid var(--customers-primary);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.customer-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .customers-list-table thead th {
@@ -519,6 +560,25 @@
 .customer-row-action:focus-visible {
   outline: 2px solid var(--customers-primary);
   outline-offset: 2px;
+}
+
+.customer-row-action.danger:hover {
+  background: #f8e9e6;
+  border-color: #dcb4ad;
+  color: #a1584f;
+}
+
+/*Modal details interactions*/
+
+.customer-details-interactions {
+  margin-bottom: 4px;
+}
+
+.customer-details-interactions h3 {
+  margin: 0 0 12px;
+  color: var(--customers-heading);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 /*Empty State*/
@@ -904,7 +964,7 @@
   }
 
   .customers-list-table {
-    min-width: 700px;
+    min-width: 760px;
   }
 
   .customers-empty {
