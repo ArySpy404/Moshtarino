@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "node src/server.js"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.5.0",
@@ -24,5 +25,18 @@
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
     "vite": "^8.4.0"
-  }
+  },
+  "description": "This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.",
+  "main": "vite.config.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArySpy404/Moshtarino.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ArySpy404/Moshtarino/issues"
+  },
+  "homepage": "https://github.com/ArySpy404/Moshtarino#readme"
 }
