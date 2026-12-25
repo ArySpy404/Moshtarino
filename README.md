@@ -1,48 +1,74 @@
-# Mashtrino
+# Moshtarino
 
-**A Modern Full-Stack CRM for Small Businesses**
+**A Modern Full-Stack Customer Relationship Management System**
 
-Mashtrino is a customer relationship management (CRM) application designed to help small businesses organize customer information, manage interactions, track activities, and monitor their business performance through a clean and intuitive dashboard.
+Moshtarino is a full-stack CRM application designed to help small businesses organize customer data, manage customer interactions, track activities, and monitor business performance through a clean and intuitive dashboard.
 
 ## Overview
 
-Managing customer relationships shouldn't be complicated. Mashtrino brings essential CRM tools together in one place, helping businesses keep track of their customers and maintain better relationships.
+Moshtarino provides a centralized workspace for managing customer relationships. It combines customer management, interaction tracking, notifications, reports, and account settings in one application.
+
+Built with React, Node.js, Express, and MongoDB, Moshtarino follows a modular backend architecture and a component-based frontend structure.
 
 ## Features
 
-- **Authentication:** User registration, login, and session management.
-- **Customer Management:** Create, view, update, search, and manage customer records.
-- **Interaction Tracking:** Keep a history of customer interactions.
-- **Dashboard:** Get an overview of important CRM statistics.
-- **Notifications:** Manage reminders and customer-related notifications.
-- **Reports:** View business activity and performance reports.
+- **Authentication & Authorization:** User authentication and protected routes.
+- **Customer Management:** Create, update, search, and organize customer records.
+- **Interaction Tracking:** Record and manage customer interactions.
+- **Dashboard:** Overview of customer and business activity.
+- **Notifications:** Manage customer-related notifications and reminders.
+- **Reports:** Access business activity and performance reports.
 - **Settings:** Manage account and application preferences.
-- **Input Validation:** Server-side validation and structured error handling.
-- **Security:** Authentication middleware, rate limiting, and protected routes.
-- **Responsive UI:** Designed for a consistent experience across different screen sizes.
+- **Input Validation:** Schema-based validation using Zod.
+- **Security:** Password hashing, rate limiting, security headers, and session management.
+- **Error Handling:** Centralized backend error handling.
+- **Responsive Interface:** Adaptable UI for different screen sizes.
 
 ## Tech Stack
 
 ### Frontend
 
-- React
-- Vite
-- React Router
+- React 19
+- Vite 8
+- React Router 7
 - Context API
+- Framer Motion
+- Lucide React
+- Hugeicons
 - CSS
+- Oxlint
 
 ### Backend
 
 - Node.js
-- Express.js
+- Express 5
 - MongoDB
-- Mongoose
-- Session-based Authentication
+- Mongoose 9
+- Zod
+- bcryptjs
+- Express Session
+- connect-mongo
+- Helmet
+- express-rate-limit
+- Nodemon
+
+## Architecture
+
+The backend follows a modular architecture with clear separation of responsibilities:
+
+- **Config:** Application and database configuration.
+- **Controllers:** Handle incoming requests and responses.
+- **Services:** Contain business logic.
+- **Models:** Define MongoDB data structures.
+- **Routes:** Define API endpoints.
+- **Middleware:** Handle authentication, validation, rate limiting, and errors.
+- **Validators:** Validate incoming request data.
+- **Utils:** Shared utility functions.
 
 ## Project Structure
 
 ```text
-Mashtrino/
+Moshtarino/
 ├── server/
 │   ├── src/
 │   │   ├── config/
@@ -52,8 +78,11 @@ Mashtrino/
 │   │   ├── routes/
 │   │   ├── services/
 │   │   ├── utils/
-│   │   └── validators/
+│   │   ├── validators/
+│   │   ├── app.js
+│   │   └── server.js
 │   ├── test/
+│   ├── test-support/
 │   └── package.json
 │
 ├── src/
@@ -62,19 +91,19 @@ Mashtrino/
 │   ├── data/
 │   └── styles/
 │
+├── public/
 ├── .env.example
-└── package.json
+├── package.json
+└── vite.config.js
 ```
 
 ## Getting Started
 
 ### Prerequisites
 
-Make sure you have the following installed:
-
 - Node.js
 - npm
-- MongoDB
+- MongoDB instance
 
 ### 1. Clone the Repository
 
@@ -83,41 +112,48 @@ git clone https://github.com/ArySpy404/Moshtarino.git
 cd Moshtarino
 ```
 
-### 2. Install Frontend Dependencies
+### 2. Install Dependencies
+
+Install frontend dependencies:
 
 ```bash
 npm install
 ```
 
-### 3. Install Backend Dependencies
+Install backend dependencies:
 
 ```bash
 cd server
 npm install
+cd ..
 ```
 
-### 4. Configure Environment Variables
+### 3. Configure Environment Variables
 
-Create your environment files using the provided examples:
+Create the frontend environment file:
 
 ```bash
-# In the project root
-cp .env.example .env
-
-# Inside the server directory
 cp .env.example .env
 ```
 
-Configure the required environment variables according to the example files.
-
-### 5. Start the Backend
+Create the backend environment file:
 
 ```bash
 cd server
+cp .env.example .env
+```
+
+Configure the required environment variables, including your MongoDB connection string and session secrets.
+
+### 4. Start the Backend
+
+From the `server` directory:
+
+```bash
 npm run dev
 ```
 
-### 6. Start the Frontend
+### 5. Start the Frontend
 
 Open another terminal in the project root:
 
@@ -125,9 +161,28 @@ Open another terminal in the project root:
 npm run dev
 ```
 
+## Available Scripts
+
+### Frontend
+
+| Command           | Description                   |
+| ----------------- | ----------------------------- |
+| `npm run dev`     | Start Vite development server |
+| `npm run build`   | Build production frontend     |
+| `npm run preview` | Preview production build      |
+| `npm run lint`    | Run Oxlint                    |
+
+### Backend
+
+| Command       | Description                      |
+| ------------- | -------------------------------- |
+| `npm run dev` | Start backend with Nodemon       |
+| `npm start`   | Start backend in production mode |
+| `npm test`    | Run backend tests                |
+
 ## Testing
 
-To run backend tests:
+Backend tests use Node.js's built-in test runner.
 
 ```bash
 cd server
@@ -136,19 +191,16 @@ npm test
 
 ## Project Goals
 
-Mashtrino is a portfolio project focused on demonstrating practical full-stack development skills, including:
+Moshtarino is a portfolio project focused on demonstrating practical full-stack development skills:
 
-- RESTful API design
-- Backend architecture and separation of concerns
-- Database modeling
+- RESTful API development
+- Modular backend architecture
+- Database modeling and data management
 - Authentication and session management
 - Frontend state management
-- Form validation and error handling
-- Secure API development
-
-## Status
-
-**Development Status:** Active Development
+- Request validation and error handling
+- API security and middleware design
+- Automated backend testing
 
 ## License
 
