@@ -1,16 +1,155 @@
-# React + Vite
+# Mashtrino
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**A Modern Full-Stack CRM for Small Businesses**
 
-Currently, two official plugins are available:
+Mashtrino is a customer relationship management (CRM) application designed to help small businesses organize customer information, manage interactions, track activities, and monitor their business performance through a clean and intuitive dashboard.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Overview
 
-## React Compiler
+Managing customer relationships shouldn't be complicated. Mashtrino brings essential CRM tools together in one place, helping businesses keep track of their customers and maintain better relationships.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the Oxlint configuration
+- **Authentication:** User registration, login, and session management.
+- **Customer Management:** Create, view, update, search, and manage customer records.
+- **Interaction Tracking:** Keep a history of customer interactions.
+- **Dashboard:** Get an overview of important CRM statistics.
+- **Notifications:** Manage reminders and customer-related notifications.
+- **Reports:** View business activity and performance reports.
+- **Settings:** Manage account and application preferences.
+- **Input Validation:** Server-side validation and structured error handling.
+- **Security:** Authentication middleware, rate limiting, and protected routes.
+- **Responsive UI:** Designed for a consistent experience across different screen sizes.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Tech Stack
+
+### Frontend
+
+- React
+- Vite
+- React Router
+- Context API
+- CSS
+
+### Backend
+
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- Session-based Authentication
+
+## Project Structure
+
+```text
+Mashtrino/
+├── server/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   └── validators/
+│   ├── test/
+│   └── package.json
+│
+├── src/
+│   ├── api/
+│   ├── components/
+│   ├── data/
+│   └── styles/
+│
+├── .env.example
+└── package.json
+```
+
+## Getting Started
+
+### Prerequisites
+
+Make sure you have the following installed:
+
+- Node.js
+- npm
+- MongoDB
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/ArySpy404/Moshtarino.git
+cd Moshtarino
+```
+
+### 2. Install Frontend Dependencies
+
+```bash
+npm install
+```
+
+### 3. Install Backend Dependencies
+
+```bash
+cd server
+npm install
+```
+
+### 4. Configure Environment Variables
+
+Create your environment files using the provided examples:
+
+```bash
+# In the project root
+cp .env.example .env
+
+# Inside the server directory
+cp .env.example .env
+```
+
+Configure the required environment variables according to the example files.
+
+### 5. Start the Backend
+
+```bash
+cd server
+npm run dev
+```
+
+### 6. Start the Frontend
+
+Open another terminal in the project root:
+
+```bash
+npm run dev
+```
+
+## Testing
+
+To run backend tests:
+
+```bash
+cd server
+npm test
+```
+
+## Project Goals
+
+Mashtrino is a portfolio project focused on demonstrating practical full-stack development skills, including:
+
+- RESTful API design
+- Backend architecture and separation of concerns
+- Database modeling
+- Authentication and session management
+- Frontend state management
+- Form validation and error handling
+- Secure API development
+
+## Status
+
+**Development Status:** Active Development
+
+## License
+
+This project is currently developed as a personal portfolio project.

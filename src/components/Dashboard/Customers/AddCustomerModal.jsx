@@ -13,6 +13,7 @@ export default function AddCustomerModal({ customer = null, onClose, onSubmit })
   });
   const [error, setError] = useState("");
   const [touched, setTouched] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -39,20 +40,43 @@ export default function AddCustomerModal({ customer = null, onClose, onSubmit })
         : "",
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (submitting) return;
 
     if (!form.name.trim() || !form.phone.trim()) {
       setError("نام مشتری و شماره تماس الزامی هستند.");
       return;
     }
 
-    const result = onSubmit({
-      name: form.name,
-      phone: form.phone,
-      email: form.email,
-      status: form.status,
-    });
+    if (!isValidPhone(form.phone)) {
+      setError("شماره تماس معتبر نیست.");
+      return;
+    }
+
+    if (!isValidEmail(form.email)) {
+      setError("ایمیل واردشده معتبر نیست.");
+      return;
+    }
+
+    setError("");
+    setSubmitting(true);
+
+    let result;
+
+    try {
+      result = await onSubmit({
+        name: form.name,
+        phone: form.phone,
+        email: form.email,
+        status: form.status,
+      });
+    } catch {
+      result = { ok: false, error: "ثبت اطلاعات ممکن نشد." };
+    }
+
+    setSubmitting(false);
 
     if (result && result.ok === false) {
       setError(result.error || "ثبت اطلاعات ممکن نشد.");
@@ -146,14 +170,23 @@ export default function AddCustomerModal({ customer = null, onClose, onSubmit })
         </div>
 
         <div className="crm-modal-footer">
-          <button type="submit" className="crm-btn crm-btn-primary">
-            {isEdit ? "ذخیره تغییرات" : "ثبت مشتری"}
+          <button
+            type="submit"
+            className="crm-btn crm-btn-primary"
+            disabled={submitting}
+          >
+            {submitting
+              ? "در حال ذخیره..."
+              : isEdit
+                ? "ذخیره تغییرات"
+                : "ثبت مشتری"}
           </button>
 
           <button
             type="button"
             className="crm-btn crm-btn-outline"
             onClick={onClose}
+            disabled={submitting}
           >
             انصراف
           </button>

@@ -222,6 +222,17 @@
   }
 }
 
+.auth-error {
+  padding: 10px 14px;
+  border: 1px solid #e5c6c0;
+  border-radius: 9px;
+  background: #f8e6e2;
+  color: #8a463d;
+  font-size: 12.5px;
+  line-height: 1.9;
+  text-align: right;
+}
+
 @media (max-height: 700px) {
   .auth-right-content {
     justify-content: flex-start;

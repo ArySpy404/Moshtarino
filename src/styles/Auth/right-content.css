@@ -85,6 +85,20 @@
   color: #fffdfa;
 }
 
+.auth-session-notice {
+  width: 100%;
+  max-width: 500px;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border: 1px solid #ecd3bb;
+  border-radius: 9px;
+  background: #fdf1e6;
+  color: #8a5a2c;
+  font-size: 12.5px;
+  line-height: 1.9;
+  text-align: right;
+}
+
 @media (max-width: 768px) {
   .auth-right-content {
     width: 100%;

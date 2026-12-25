@@ -17,6 +17,7 @@ export default function InteractionModal({
     note: "",
   });
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -24,8 +25,10 @@ export default function InteractionModal({
     setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (submitting) return;
 
     if (!form.customerId) {
       setError("انتخاب مشتری الزامی است.");
@@ -43,12 +46,23 @@ export default function InteractionModal({
       return;
     }
 
-    const result = onSubmit({
-      customerId: form.customerId,
-      type: form.type,
-      date: isoDate,
-      note: form.note,
-    });
+    setError("");
+    setSubmitting(true);
+
+    let result;
+
+    try {
+      result = await onSubmit({
+        customerId: form.customerId,
+        type: form.type,
+        date: isoDate,
+        note: form.note,
+      });
+    } catch {
+      result = { ok: false, error: "ثبت تعامل ممکن نشد." };
+    }
+
+    setSubmitting(false);
 
     if (result && result.ok === false) {
       setError(result.error || "ثبت تعامل ممکن نشد.");
@@ -136,14 +150,19 @@ export default function InteractionModal({
         </div>
 
         <div className="crm-modal-footer">
-          <button type="submit" className="crm-btn crm-btn-primary">
-            ثبت تعامل
+          <button
+            type="submit"
+            className="crm-btn crm-btn-primary"
+            disabled={submitting}
+          >
+            {submitting ? "در حال ثبت..." : "ثبت تعامل"}
           </button>
 
           <button
             type="button"
             className="crm-btn crm-btn-outline"
             onClick={onClose}
+            disabled={submitting}
           >
             انصراف
           </button>

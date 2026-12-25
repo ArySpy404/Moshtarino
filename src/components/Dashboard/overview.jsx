@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   UsersRound,
   UserPlus,
@@ -13,33 +14,100 @@ import "../../styles/Dashboard/Overview.css";
 import WelcomeBanner from "../../svg/Dashboard/welcome-banner.svg";
 import { useCrm } from "../../data/CrmContext";
 import { getInteractionType } from "../../data/constants";
+import { getLastActivity } from "../../data/selectors";
 import {
-  buildTimeSeries,
-  getCustomerStats,
-  getLastActivity,
-} from "../../data/selectors";
-import {
+  formatMonth,
   formatNumber,
   formatPercent,
   formatShortDate,
-  toDate,
 } from "../../utils/format";
+import { getDashboard } from "../../api/dashboard";
+import { getApiErrorMessage } from "../../api/errors";
 import EmptyState from "../ui/EmptyState";
 
-function sortByDateDesc(items, key) {
-  return [...items].sort(
-    (a, b) => (toDate(b[key])?.getTime() ?? 0) - (toDate(a[key])?.getTime() ?? 0),
-  );
-}
-
 export default function Overview() {
-  const { customers, interactions, settings } = useCrm();
+  const { customers, interactions, settings, dataVersion } = useCrm();
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadToken, setReloadToken] = useState(0);
 
-  const stats = getCustomerStats(customers, interactions);
-  const hasCustomers = customers.length > 0;
-  const hasInteractions = interactions.length > 0;
+  useEffect(() => {
+    let cancelled = false;
 
-  const growthSeries = buildTimeSeries(customers, "createdAt");
+    setLoading(true);
+    setError("");
+
+    getDashboard()
+      .then((data) => {
+        if (cancelled) return;
+        setDashboard(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoading(false);
+
+        if (err?.status === 401) return;
+
+        setError(getApiErrorMessage(err, "بارگذاری داشبورد ممکن نشد."));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dataVersion, reloadToken]);
+
+  if (loading && !dashboard) {
+    return (
+      <div className="dashboard-overview">
+        <section className="dashboard-section">
+          <div className="crm-notice crm-notice-info" role="status">
+            در حال بارگذاری داشبورد...
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (error && !dashboard) {
+    return (
+      <div className="dashboard-overview">
+        <section className="dashboard-section">
+          <div className="crm-notice crm-notice-error" role="alert">
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            className="crm-btn crm-btn-primary crm-btn-sm"
+            onClick={() => setReloadToken((value) => value + 1)}
+            style={{ marginTop: "12px" }}
+          >
+            تلاش دوباره
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  if (!dashboard) return null;
+
+  const stats = {
+    total: dashboard.stats.totalCustomers,
+    active: dashboard.stats.activeCustomers,
+    inactive: dashboard.stats.inactiveCustomers,
+    new: dashboard.stats.newCustomersLast30Days,
+    interactions: dashboard.stats.totalInteractions,
+  };
+
+  const hasCustomers = stats.total > 0;
+  const hasInteractions = stats.interactions > 0;
+
+  const growthSeries = dashboard.customerGrowth.map((item) => ({
+    key: item.key,
+    label: formatMonth(new Date(item.year, item.month - 1, 1)),
+    count: item.count,
+  }));
   const growthMax = Math.max(...growthSeries.map((item) => item.count), 1);
   const growthTotal = growthSeries.reduce(
     (total, item) => total + item.count,
@@ -49,8 +117,8 @@ export default function Overview() {
   const activeShare = stats.total ? stats.active / stats.total : 0;
   const activeDegrees = Math.round(activeShare * 360);
 
-  const recentCustomers = sortByDateDesc(customers, "createdAt").slice(0, 5);
-  const recentInteractions = sortByDateDesc(interactions, "date").slice(0, 4);
+  const recentCustomers = dashboard.recentCustomers;
+  const recentInteractions = dashboard.recentInteractions;
 
   const customerById = new Map(
     customers.map((customer) => [customer.id, customer]),

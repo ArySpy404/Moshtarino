@@ -38,6 +38,18 @@ export default function Notifications() {
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [pendingIds, setPendingIds] = useState(() => new Set());
+
+  const setPending = (id, busy) => {
+    setPendingIds((prev) => {
+      const next = new Set(prev);
+      if (busy) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
 
   const sorted = useMemo(
     () =>
@@ -66,20 +78,59 @@ export default function Notifications() {
 
   const hasNotifications = notifications.length > 0;
 
-  const handleMarkAll = () => {
-    markAllNotificationsRead();
-    showToast("همه اعلان‌ها خوانده‌شده علامت‌گذاری شدند.");
+  const handleMarkRead = async (notificationId) => {
+    if (pendingIds.has(notificationId)) return;
+
+    setPending(notificationId, true);
+    const result = await markNotificationRead(notificationId);
+    setPending(notificationId, false);
+
+    if (!result.ok) {
+      showToast(result.error || "علامت‌گذاری اعلان ممکن نشد.", "error");
+    }
   };
 
-  const handleDelete = (item) => {
-    deleteNotification(item.id);
-    showToast("اعلان حذف شد.");
+  const handleMarkAll = async () => {
+    if (markingAll) return;
+
+    setMarkingAll(true);
+    const result = await markAllNotificationsRead();
+    setMarkingAll(false);
+
+    if (result.ok) {
+      showToast("همه اعلان‌ها خوانده‌شده علامت‌گذاری شدند.");
+    } else {
+      showToast(result.error || "خواندن همه اعلان‌ها ممکن نشد.", "error");
+    }
   };
 
-  const handleClearConfirm = () => {
-    clearNotifications();
+  const handleDelete = async (item) => {
+    if (pendingIds.has(item.id)) return;
+
+    setPending(item.id, true);
+    const result = await deleteNotification(item.id);
+    setPending(item.id, false);
+
+    if (result.ok) {
+      showToast("اعلان حذف شد.");
+    } else {
+      showToast(result.error || "حذف اعلان ممکن نشد.", "error");
+    }
+  };
+
+  const handleClearConfirm = async () => {
+    if (clearing) return;
+
+    setClearing(true);
+    const result = await clearNotifications();
+    setClearing(false);
     setConfirmClear(false);
-    showToast("همه اعلان‌ها پاک شدند.");
+
+    if (result.ok) {
+      showToast("همه اعلان‌ها پاک شدند.");
+    } else {
+      showToast(result.error || "پاک کردن اعلان‌ها ممکن نشد.", "error");
+    }
   };
 
   return (
@@ -95,10 +146,10 @@ export default function Notifications() {
                 type="button"
                 className="crm-btn crm-btn-outline"
                 onClick={handleMarkAll}
-                disabled={unreadCount === 0}
+                disabled={unreadCount === 0 || markingAll}
               >
                 <CheckCheck size={17} aria-hidden="true" />
-                خواندن همه
+                {markingAll ? "در حال انجام..." : "خواندن همه"}
               </button>
 
               <button
@@ -224,7 +275,7 @@ export default function Notifications() {
                           <Link
                             to={item.href}
                             className="crm-link"
-                            onClick={() => markNotificationRead(item.id)}
+                            onClick={() => handleMarkRead(item.id)}
                           >
                             مشاهده
                           </Link>
@@ -239,7 +290,8 @@ export default function Notifications() {
                           className="crm-icon-btn"
                           title="علامت‌گذاری به‌عنوان خوانده‌شده"
                           aria-label={`خواندن اعلان: ${item.title}`}
-                          onClick={() => markNotificationRead(item.id)}
+                          onClick={() => handleMarkRead(item.id)}
+                          disabled={pendingIds.has(item.id)}
                         >
                           <Check size={16} aria-hidden="true" />
                         </button>
@@ -251,6 +303,7 @@ export default function Notifications() {
                         title="حذف اعلان"
                         aria-label={`حذف اعلان: ${item.title}`}
                         onClick={() => handleDelete(item)}
+                        disabled={pendingIds.has(item.id)}
                       >
                         <Trash2 size={16} aria-hidden="true" />
                       </button>
@@ -281,6 +334,7 @@ export default function Notifications() {
           message="همه اعلان‌ها (خوانده‌شده و خوانده‌نشده) حذف می‌شوند. اطلاعات مشتریان و تعاملات حذف نمی‌شود. این عملیات قابل بازگشت نیست."
           onConfirm={handleClearConfirm}
           onCancel={() => setConfirmClear(false)}
+          loading={clearing}
         />
       )}
     </DashboardLayout>

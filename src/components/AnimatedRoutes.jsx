@@ -10,9 +10,14 @@ import Interactions from "./Dashboard/Interactions/Interactions";
 import Notifications from "./Dashboard/Notifications/Notifications";
 import Settings from "./Dashboard/Settings/Settings";
 import Support from "./Dashboard/Support/Support";
+import { GuestRoute, ProtectedRoute } from "./RouteGuards";
 
 function withTransition(element) {
   return <PageTransition>{element}</PageTransition>;
+}
+
+function protectedPage(element) {
+  return withTransition(<ProtectedRoute>{element}</ProtectedRoute>);
 }
 
 export default function AnimatedRoute() {
@@ -22,29 +27,36 @@ export default function AnimatedRoute() {
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={withTransition(<Landing />)} />
-        <Route path="/auth" element={withTransition(<Auth />)} />
-        <Route path="/dashboard" element={withTransition(<DashBoard />)} />
+        <Route
+          path="/auth"
+          element={withTransition(
+            <GuestRoute>
+              <Auth />
+            </GuestRoute>,
+          )}
+        />
+        <Route path="/dashboard" element={protectedPage(<DashBoard />)} />
         <Route
           path="/dashboard/customers"
-          element={withTransition(<Customers />)}
+          element={protectedPage(<Customers />)}
         />
         <Route
           path="/dashboard/reports"
-          element={withTransition(<Reports />)}
+          element={protectedPage(<Reports />)}
         />
         <Route
           path="/dashboard/interactions"
-          element={withTransition(<Interactions />)}
+          element={protectedPage(<Interactions />)}
         />
         <Route
           path="/dashboard/notifications"
-          element={withTransition(<Notifications />)}
+          element={protectedPage(<Notifications />)}
         />
         <Route
           path="/dashboard/settings"
-          element={withTransition(<Settings />)}
+          element={protectedPage(<Settings />)}
         />
-        <Route path="/support" element={withTransition(<Support />)} />
+        <Route path="/support" element={protectedPage(<Support />)} />
       </Routes>
     </AnimatePresence>
   );

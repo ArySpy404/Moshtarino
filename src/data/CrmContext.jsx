@@ -2,15 +2,17 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import {
-  validateCustomer,
-  validateInteraction,
-  validateSettings,
-} from "./validation";
+import * as customersApi from "../api/customers";
+import * as interactionsApi from "../api/interactions";
+import * as notificationsApi from "../api/notifications";
+import * as settingsApi from "../api/settings";
+import { getApiErrorMessage } from "../api/errors";
+import { useAuth } from "./AuthContext";
 
 const CrmContext = createContext(null);
 
@@ -23,282 +25,359 @@ const DEFAULT_SETTINGS = {
   notifyOnInteraction: true,
 };
 
-function createEmptyState() {
+function createEmptyState(settings = DEFAULT_SETTINGS) {
   return {
     customers: [],
     interactions: [],
     notifications: [],
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, ...settings },
   };
 }
 
-function createId() {
-  if (typeof crypto !== "undefined" && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
+function failure(err, fallback) {
+  return {
+    ok: false,
+    error: getApiErrorMessage(err, fallback),
+    status: err?.status ?? 0,
+    errors: err?.errors ?? [],
+  };
+}
 
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+async function fetchAllPages(fetcher, key) {
+  let page = 1;
+  let totalPages = 1;
+  const items = [];
+
+  do {
+    const data = await fetcher({ page, limit: 100 });
+    const batch = Array.isArray(data?.[key]) ? data[key] : [];
+
+    items.push(...batch);
+
+    if (batch.length === 0) break;
+
+    totalPages = data?.pagination?.totalPages ?? page;
+    page += 1;
+  } while (page <= totalPages);
+
+  return items;
 }
 
 export function CrmProvider({ children }) {
+  const { user, updateUserSettings } = useAuth();
+  const userId = user?.id ?? null;
+  const userIdRef = useRef(userId);
+
   const [state, setState] = useState(createEmptyState);
-  const stateRef = useRef(state);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [loadedUserId, setLoadedUserId] = useState(null);
+  const [version, setVersion] = useState(0);
+  const requestRef = useRef(0);
 
-  const apply = useCallback((next) => {
-    stateRef.current = next;
-    setState(next);
-  }, []);
+  const loadData = useCallback(async () => {
+    if (!userId) return;
 
-  const makeNotification = useCallback((data) => {
-    return {
-      id: createId(),
-      type: data.type,
-      title: data.title,
-      description: data.description,
-      customerId: data.customerId ?? null,
-      href: data.href ?? null,
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    setLoading(true);
+    setLoadError("");
+
+    try {
+      const [customers, interactions, notifications, settings] =
+        await Promise.all([
+          fetchAllPages(customersApi.listCustomers, "customers"),
+          fetchAllPages(interactionsApi.listInteractions, "interactions"),
+          fetchAllPages(notificationsApi.listNotifications, "notifications"),
+          settingsApi.getSettings(),
+        ]);
+
+      if (requestRef.current !== requestId) return;
+
+      setState({
+        customers,
+        interactions,
+        notifications,
+        settings: { ...DEFAULT_SETTINGS, ...settings },
+      });
+      setLoadedUserId(userId);
+    } catch (err) {
+      if (requestRef.current !== requestId) return;
+
+      if (err?.status !== 401) {
+        setLoadError(getApiErrorMessage(err, "بارگذاری اطلاعات ممکن نشد."));
+      }
+
+      setLoadedUserId(userId);
+    } finally {
+      if (requestRef.current === requestId) {
+        setLoading(false);
+      }
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    userIdRef.current = userId;
+
+    if (!userId) {
+      requestRef.current += 1;
+      setState(createEmptyState());
+      setLoading(false);
+      setLoadError("");
+      setLoadedUserId(null);
+      setVersion(0);
+      return;
+    }
+
+    loadData();
+  }, [userId, loadData]);
+
+  const refreshNotificationsQuietly = useCallback(async () => {
+    const activeUserId = userIdRef.current;
+    if (!activeUserId) return;
+
+    try {
+      const notifications = await fetchAllPages(
+        notificationsApi.listNotifications,
+        "notifications",
+      );
+
+      if (userIdRef.current !== activeUserId) return;
+
+      setState((prev) => ({ ...prev, notifications }));
+    } catch {
+      // The mutation already succeeded; the next full refresh syncs notifications.
+    }
   }, []);
 
   const addCustomer = useCallback(
-    (input) => {
-      const prev = stateRef.current;
-      const validation = validateCustomer(input, prev.customers);
-      if (!validation.ok) return validation;
+    async (input) => {
+      try {
+        const customer = await customersApi.createCustomer({
+          name: input.name,
+          phone: input.phone,
+          email: input.email ?? "",
+          status: input.status === "inactive" ? "inactive" : "active",
+        });
 
-      const now = new Date().toISOString();
-      const customer = {
-        id: createId(),
-        ...validation.value,
-        createdAt: now,
-        updatedAt: now,
-      };
+        setState((prev) => ({
+          ...prev,
+          customers: [customer, ...prev.customers],
+        }));
+        setVersion((value) => value + 1);
+        await refreshNotificationsQuietly();
 
-      const notifications = prev.settings.notifyOnCustomer
-        ? [
-            makeNotification({
-              type: "customer",
-              title: "مشتری جدید ثبت شد",
-              description: `«${customer.name}» به فهرست مشتریان اضافه شد.`,
-              customerId: customer.id,
-              href: "/dashboard/customers",
-            }),
-            ...prev.notifications,
-          ]
-        : prev.notifications;
+        return { ok: true, customer };
+      } catch (err) {
+        return failure(err, "ثبت مشتری ممکن نشد.");
+      }
+    },
+    [refreshNotificationsQuietly],
+  );
 
-      apply({
-        ...prev,
-        customers: [customer, ...prev.customers],
-        notifications,
+  const updateCustomer = useCallback(async (customerId, input) => {
+    try {
+      const customer = await customersApi.updateCustomer(customerId, {
+        name: input.name,
+        phone: input.phone,
+        email: input.email ?? "",
+        status: input.status === "inactive" ? "inactive" : "active",
       });
+
+      setState((prev) => ({
+        ...prev,
+        customers: prev.customers.map((item) =>
+          item.id === customerId ? customer : item,
+        ),
+      }));
+      setVersion((value) => value + 1);
 
       return { ok: true, customer };
-    },
-    [apply, makeNotification],
-  );
+    } catch (err) {
+      return failure(err, "ویرایش مشتری ممکن نشد.");
+    }
+  }, []);
 
-  const updateCustomer = useCallback(
-    (customerId, input) => {
-      const prev = stateRef.current;
-      const existing = prev.customers.find(
-        (customer) => customer.id === customerId,
-      );
+  const deleteCustomer = useCallback(async (customerId) => {
+    try {
+      await customersApi.deleteCustomer(customerId);
 
-      if (!existing) {
-        return { ok: false, error: "مشتری موردنظر پیدا نشد." };
-      }
-
-      const validation = validateCustomer(input, prev.customers, customerId);
-      if (!validation.ok) return validation;
-
-      const updated = {
-        ...existing,
-        ...validation.value,
-        updatedAt: new Date().toISOString(),
-      };
-
-      apply({
+      setState((prev) => ({
         ...prev,
-        customers: prev.customers.map((customer) =>
-          customer.id === customerId ? updated : customer,
-        ),
-      });
-
-      return { ok: true, customer: updated };
-    },
-    [apply],
-  );
-
-  const deleteCustomer = useCallback(
-    (customerId) => {
-      const prev = stateRef.current;
-      if (!prev.customers.some((customer) => customer.id === customerId)) {
-        return { ok: false, error: "مشتری موردنظر پیدا نشد." };
-      }
-
-      apply({
-        ...prev,
-        customers: prev.customers.filter(
-          (customer) => customer.id !== customerId,
-        ),
+        customers: prev.customers.filter((item) => item.id !== customerId),
         interactions: prev.interactions.filter(
-          (interaction) => interaction.customerId !== customerId,
+          (item) => item.customerId !== customerId,
         ),
         notifications: prev.notifications.filter(
-          (notification) => notification.customerId !== customerId,
+          (item) => item.customerId !== customerId,
         ),
-      });
+      }));
+      setVersion((value) => value + 1);
 
       return { ok: true };
-    },
-    [apply],
-  );
+    } catch (err) {
+      return failure(err, "حذف مشتری ممکن نشد.");
+    }
+  }, []);
 
   const addInteraction = useCallback(
-    (input) => {
-      const prev = stateRef.current;
-      const validation = validateInteraction(input, prev.customers);
-      if (!validation.ok) return validation;
+    async (input) => {
+      try {
+        const interaction = await interactionsApi.createInteraction({
+          customerId: input.customerId,
+          type: input.type,
+          note: input.note ?? "",
+          date: input.date,
+        });
 
-      const now = new Date().toISOString();
-      const interaction = {
-        id: createId(),
-        customerId: validation.value.customerId,
-        type: validation.value.type,
-        note: validation.value.note,
-        date: validation.value.date,
-        createdAt: now,
-      };
+        setState((prev) => ({
+          ...prev,
+          interactions: [interaction, ...prev.interactions],
+        }));
+        setVersion((value) => value + 1);
+        await refreshNotificationsQuietly();
 
-      const customer = prev.customers.find(
-        (item) => item.id === interaction.customerId,
-      );
-
-      const notifications = prev.settings.notifyOnInteraction
-        ? [
-            makeNotification({
-              type: "interaction",
-              title: "تعامل جدید ثبت شد",
-              description: `تعامل با «${customer?.name ?? "مشتری"}» ثبت شد.`,
-              customerId: interaction.customerId,
-              href: "/dashboard/interactions",
-            }),
-            ...prev.notifications,
-          ]
-        : prev.notifications;
-
-      apply({
-        ...prev,
-        interactions: [interaction, ...prev.interactions],
-        notifications,
-      });
-
-      return { ok: true, interaction };
+        return { ok: true, interaction };
+      } catch (err) {
+        return failure(err, "ثبت تعامل ممکن نشد.");
+      }
     },
-    [apply, makeNotification],
+    [refreshNotificationsQuietly],
   );
 
-  const deleteInteraction = useCallback(
-    (interactionId) => {
-      const prev = stateRef.current;
-      if (!prev.interactions.some((item) => item.id === interactionId)) {
-        return { ok: false, error: "تعامل موردنظر پیدا نشد." };
-      }
+  const deleteInteraction = useCallback(async (interactionId) => {
+    try {
+      await interactionsApi.deleteInteraction(interactionId);
 
-      apply({
+      setState((prev) => ({
         ...prev,
         interactions: prev.interactions.filter(
           (item) => item.id !== interactionId,
         ),
-      });
+      }));
+      setVersion((value) => value + 1);
 
       return { ok: true };
-    },
-    [apply],
-  );
+    } catch (err) {
+      return failure(err, "حذف تعامل ممکن نشد.");
+    }
+  }, []);
 
-  const markNotificationRead = useCallback(
-    (notificationId) => {
-      const prev = stateRef.current;
-      const target = prev.notifications.find(
-        (item) => item.id === notificationId,
-      );
-      if (!target || target.read) return;
+  const markNotificationRead = useCallback(async (notificationId) => {
+    try {
+      const notification =
+        await notificationsApi.markNotificationRead(notificationId);
 
-      apply({
+      setState((prev) => ({
         ...prev,
         notifications: prev.notifications.map((item) =>
-          item.id === notificationId ? { ...item, read: true } : item,
+          item.id === notificationId ? notification : item,
         ),
-      });
-    },
-    [apply],
-  );
+      }));
 
-  const markAllNotificationsRead = useCallback(() => {
-    const prev = stateRef.current;
-    if (!prev.notifications.some((item) => !item.read)) return;
+      return { ok: true };
+    } catch (err) {
+      return failure(err, "علامت‌گذاری اعلان ممکن نشد.");
+    }
+  }, []);
 
-    apply({
-      ...prev,
-      notifications: prev.notifications.map((item) =>
-        item.read ? item : { ...item, read: true },
-      ),
-    });
-  }, [apply]);
+  const markAllNotificationsRead = useCallback(async () => {
+    try {
+      await notificationsApi.markAllNotificationsRead();
 
-  const deleteNotification = useCallback(
-    (notificationId) => {
-      const prev = stateRef.current;
-      apply({
+      setState((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((item) =>
+          item.read ? item : { ...item, read: true },
+        ),
+      }));
+
+      return { ok: true };
+    } catch (err) {
+      return failure(err, "خواندن همه اعلان‌ها ممکن نشد.");
+    }
+  }, []);
+
+  const deleteNotification = useCallback(async (notificationId) => {
+    try {
+      await notificationsApi.deleteNotification(notificationId);
+
+      setState((prev) => ({
         ...prev,
         notifications: prev.notifications.filter(
           (item) => item.id !== notificationId,
         ),
-      });
-    },
-    [apply],
-  );
-
-  const clearNotifications = useCallback(() => {
-    const prev = stateRef.current;
-    if (prev.notifications.length === 0) return;
-    apply({ ...prev, notifications: [] });
-  }, [apply]);
-
-  const updateSettings = useCallback(
-    (input) => {
-      const prev = stateRef.current;
-      const validation = validateSettings(input);
-      if (!validation.ok) return validation;
-
-      apply({
-        ...prev,
-        settings: {
-          ...prev.settings,
-          ...validation.value,
-          notifyOnCustomer: Boolean(input.notifyOnCustomer),
-          notifyOnInteraction: Boolean(input.notifyOnInteraction),
-        },
-      });
+      }));
 
       return { ok: true };
+    } catch (err) {
+      return failure(err, "حذف اعلان ممکن نشد.");
+    }
+  }, []);
+
+  const clearNotifications = useCallback(async () => {
+    try {
+      await notificationsApi.clearNotifications();
+
+      setState((prev) => ({ ...prev, notifications: [] }));
+
+      return { ok: true };
+    } catch (err) {
+      return failure(err, "پاک کردن اعلان‌ها ممکن نشد.");
+    }
+  }, []);
+
+  const updateSettings = useCallback(
+    async (input) => {
+      try {
+        const settings = await settingsApi.updateSettings({
+          ownerName: input.ownerName ?? "",
+          businessName: input.businessName ?? "",
+          email: input.email ?? "",
+          phone: input.phone ?? "",
+          notifyOnCustomer: Boolean(input.notifyOnCustomer),
+          notifyOnInteraction: Boolean(input.notifyOnInteraction),
+        });
+
+        setState((prev) => ({ ...prev, settings }));
+        updateUserSettings(settings);
+        setVersion((value) => value + 1);
+
+        return { ok: true, settings };
+      } catch (err) {
+        return failure(err, "ذخیره تنظیمات ممکن نشد.");
+      }
     },
-    [apply],
+    [updateUserSettings],
   );
 
-  const clearAllData = useCallback(() => {
-    apply(createEmptyState());
-    return { ok: true };
-  }, [apply]);
+  const clearAllData = useCallback(async () => {
+    try {
+      const result = await settingsApi.clearAllData();
+      const settings = { ...DEFAULT_SETTINGS, ...result.settings };
+
+      setState({
+        customers: [],
+        interactions: [],
+        notifications: [],
+        settings,
+      });
+      updateUserSettings(settings);
+      setVersion((value) => value + 1);
+
+      return { ok: true, settings };
+    } catch (err) {
+      return failure(err, "پاک کردن داده‌ها ممکن نشد.");
+    }
+  }, [updateUserSettings]);
 
   const unreadCount = useMemo(
     () => state.notifications.filter((item) => !item.read).length,
     [state.notifications],
   );
+
+  const isLoading =
+    Boolean(userId) && (loading || loadedUserId !== userId);
 
   const value = useMemo(
     () => ({
@@ -308,6 +387,10 @@ export function CrmProvider({ children }) {
       notifications: state.notifications,
       settings: state.settings,
       unreadCount,
+      loading: isLoading,
+      loadError,
+      refresh: loadData,
+      dataVersion: version,
       addCustomer,
       updateCustomer,
       deleteCustomer,
@@ -323,6 +406,10 @@ export function CrmProvider({ children }) {
     [
       state,
       unreadCount,
+      isLoading,
+      loadError,
+      loadData,
+      version,
       addCustomer,
       updateCustomer,
       deleteCustomer,

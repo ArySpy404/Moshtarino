@@ -3,17 +3,20 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
 import { BrowserRouter } from "react-router-dom";
+import { AuthProvider } from "./data/AuthContext";
 import { CrmProvider } from "./data/CrmContext";
 import { ToastProvider } from "./components/ui/Toast";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
-      <CrmProvider>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </CrmProvider>
+      <AuthProvider>
+        <CrmProvider>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </CrmProvider>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 );

@@ -6,6 +6,7 @@ export default function ConfirmDialog({
   confirmLabel = "تأیید",
   cancelLabel = "انصراف",
   tone = "danger",
+  loading = false,
   onConfirm,
   onCancel,
 }) {
@@ -14,7 +15,7 @@ export default function ConfirmDialog({
       title={title}
       titleId="crm-confirm-title"
       size="sm"
-      onClose={onCancel}
+      onClose={loading ? undefined : onCancel}
       footer={
         <>
           <button
@@ -23,14 +24,16 @@ export default function ConfirmDialog({
               tone === "danger" ? "crm-btn-danger" : "crm-btn-primary"
             }`}
             onClick={onConfirm}
+            disabled={loading}
           >
-            {confirmLabel}
+            {loading ? "در حال انجام..." : confirmLabel}
           </button>
 
           <button
             type="button"
             className="crm-btn crm-btn-outline"
             onClick={onCancel}
+            disabled={loading}
           >
             {cancelLabel}
           </button>

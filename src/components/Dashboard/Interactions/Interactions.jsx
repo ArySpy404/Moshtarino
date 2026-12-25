@@ -58,6 +58,7 @@ export default function Interactions() {
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const hasCustomers = customers.length > 0;
   const hasInteractions = interactions.length > 0;
@@ -143,18 +144,22 @@ export default function Interactions() {
   };
 
   const handleAdd = useCallback(
-    (input) => {
-      const result = addInteraction(input);
+    async (input) => {
+      const result = await addInteraction(input);
       if (result.ok) showToast("تعامل با موفقیت ثبت شد.");
       return result;
     },
     [addInteraction, showToast],
   );
 
-  const handleDeleteConfirm = useCallback(() => {
-    if (!deleteTarget) return;
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteTarget || deleting) return;
 
-    const result = deleteInteraction(deleteTarget.id);
+    const target = deleteTarget;
+    setDeleting(true);
+    const result = await deleteInteraction(target.id);
+    setDeleting(false);
+
     if (result.ok) {
       showToast("تعامل موردنظر حذف شد.");
     } else {
@@ -162,7 +167,7 @@ export default function Interactions() {
     }
 
     setDeleteTarget(null);
-  }, [deleteTarget, deleteInteraction, showToast]);
+  }, [deleteTarget, deleting, deleteInteraction, showToast]);
 
   const deleteCustomer = deleteTarget
     ? customerById.get(deleteTarget.customerId)
@@ -495,6 +500,7 @@ export default function Interactions() {
           }
           onConfirm={handleDeleteConfirm}
           onCancel={() => setDeleteTarget(null)}
+          loading={deleting}
         />
       )}
     </DashboardLayout>

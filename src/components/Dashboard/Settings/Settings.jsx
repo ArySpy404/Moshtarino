@@ -22,6 +22,8 @@ export default function Settings() {
   const [form, setForm] = useState({ ...settings });
   const [error, setError] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     setForm({ ...settings });
@@ -36,10 +38,16 @@ export default function Settings() {
     setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    const result = updateSettings(form);
+    if (saving) return;
+
+    setError("");
+    setSaving(true);
+    const result = await updateSettings(form);
+    setSaving(false);
+
     if (!result.ok) {
       setError(result.error || "ذخیره تنظیمات ممکن نشد.");
       return;
@@ -48,11 +56,21 @@ export default function Settings() {
     showToast("تنظیمات با موفقیت ذخیره شد.");
   };
 
-  const handleClearConfirm = () => {
-    clearAllData();
+  const handleClearConfirm = async () => {
+    if (clearing) return;
+
+    setClearing(true);
+    const result = await clearAllData();
+    setClearing(false);
     setConfirmClear(false);
+
+    if (!result.ok) {
+      showToast(result.error || "پاک کردن داده‌ها ممکن نشد.", "error");
+      return;
+    }
+
     setError("");
-    showToast("همه داده‌ها از حافظه پاک شدند.");
+    showToast("همه داده‌ها از حساب کاربری حذف شدند.");
   };
 
   return (
@@ -197,12 +215,16 @@ export default function Settings() {
 
           <div className="settings-save-bar">
             <span className="crm-field-hint">
-              این تنظیمات فقط تا زمانی که صفحه باز است در حافظه برنامه نگه
-              داشته می‌شود.
+              این تنظیمات در حساب کاربری شما ذخیره می‌شود و در دستگاه‌های دیگر
+              نیز در دسترس است.
             </span>
 
-            <button type="submit" className="crm-btn crm-btn-primary">
-              ذخیره تنظیمات
+            <button
+              type="submit"
+              className="crm-btn crm-btn-primary"
+              disabled={saving}
+            >
+              {saving ? "در حال ذخیره..." : "ذخیره تنظیمات"}
             </button>
           </div>
         </form>
@@ -218,9 +240,8 @@ export default function Settings() {
           <div className="crm-notice crm-notice-info">
             <Info size={17} aria-hidden="true" />
             <span>
-              این نسخه سرور یا پایگاه‌داده‌ای ندارد و اطلاعات مشتریان، تعاملات و
-              اعلان‌ها فقط به‌صورت موقت در حافظه برنامه نگه‌داری می‌شود. با
-              بازآوری صفحه یا بستن آن، همه داده‌ها از بین می‌روند.
+              اطلاعات مشتریان، تعاملات و اعلان‌ها در پایگاه‌داده سرور نگه‌داری
+              می‌شود و با ورود به حساب کاربری از هر دستگاهی در دسترس است.
             </span>
           </div>
 
@@ -244,7 +265,7 @@ export default function Settings() {
               type="button"
               className="crm-btn crm-btn-danger"
               onClick={() => setConfirmClear(true)}
-              disabled={!hasAnyData}
+              disabled={!hasAnyData || clearing}
             >
               <Trash2 size={16} aria-hidden="true" />
               پاک کردن همه داده‌ها
@@ -254,7 +275,7 @@ export default function Settings() {
           {!hasAnyData && (
             <p className="crm-field-hint settings-empty-hint">
               <Database size={14} aria-hidden="true" />
-              در حال حاضر داده‌ای در حافظه وجود ندارد.
+              در حال حاضر داده‌ای ذخیره نشده است.
             </p>
           )}
         </section>
@@ -264,9 +285,10 @@ export default function Settings() {
         <ConfirmDialog
           title="پاک کردن همه داده‌ها"
           confirmLabel="پاک کردن همه داده‌ها"
-          message="تمام مشتریان، تعاملات، اعلان‌ها و تنظیمات فعلی از حافظه برنامه حذف می‌شوند. این عملیات قابل بازگشت نیست."
+          message="تمام مشتریان، تعاملات و اعلان‌های حساب شما از پایگاه‌داده حذف می‌شوند و تنظیمات به حالت پیش‌فرض بازمی‌گردد. این عملیات قابل بازگشت نیست."
           onConfirm={handleClearConfirm}
           onCancel={() => setConfirmClear(false)}
+          loading={clearing}
         />
       )}
     </DashboardLayout>

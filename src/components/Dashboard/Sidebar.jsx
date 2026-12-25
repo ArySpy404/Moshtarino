@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   LayoutDashboard,
   UsersRound,
@@ -12,7 +13,10 @@ import {
   X,
 } from "lucide-react";
 import "../../styles/Dashboard/Sidebar.css";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../data/AuthContext";
+import { useToast } from "../ui/Toast";
+import { getApiErrorMessage } from "../../api/errors";
 
 const menuItems = [
   {
@@ -44,6 +48,29 @@ const menuItems = [
 ];
 
 export default function Sidebar({ open = false, onClose }) {
+  const { logout } = useAuth();
+  const showToast = useToast();
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
+    try {
+      await logout();
+      onClose?.();
+      navigate("/", { replace: true });
+    } catch (err) {
+      setLoggingOut(false);
+      showToast(
+        getApiErrorMessage(err, "خروج از حساب کاربری ممکن نشد."),
+        "error",
+      );
+    }
+  };
+
   return (
     <aside
       id="dashboard-sidebar"
@@ -123,10 +150,15 @@ export default function Sidebar({ open = false, onClose }) {
         <span>افزودن مشتری جدید</span>
       </Link>
 
-      <NavLink to="/" className="sidebar-logout">
+      <button
+        type="button"
+        className="sidebar-logout"
+        onClick={handleLogout}
+        disabled={loggingOut}
+      >
         <LogOut size={19} />
-        <span>خروج از حساب</span>
-      </NavLink>
+        <span>{loggingOut ? "در حال خروج..." : "خروج از حساب"}</span>
+      </button>
 
       <div className="sidebar-footer">
         <span>مشترینو</span>

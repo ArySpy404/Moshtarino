@@ -61,6 +61,7 @@ export default function Customers() {
   const [modal, setModal] = useState(null);
   const [detailsId, setDetailsId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const q = searchParams.get("q");
@@ -87,14 +88,14 @@ export default function Customers() {
       : null;
 
   const handleSave = useCallback(
-    (input) => {
+    async (input) => {
       if (modal?.mode === "edit") {
-        const result = updateCustomer(modal.customerId, input);
+        const result = await updateCustomer(modal.customerId, input);
         if (result.ok) showToast("اطلاعات مشتری با موفقیت ویرایش شد.");
         return result;
       }
 
-      const result = addCustomer(input);
+      const result = await addCustomer(input);
       if (result.ok) showToast("مشتری جدید با موفقیت ثبت شد.");
       return result;
     },
@@ -106,21 +107,23 @@ export default function Customers() {
     setModal({ mode: "edit", customerId: customer.id });
   }, []);
 
-  const handleDeleteConfirm = useCallback(() => {
-    if (!deleteTarget) return;
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!deleteTarget || deleting) return;
 
-    const result = deleteCustomer(deleteTarget.id);
+    const target = deleteTarget;
+    setDeleting(true);
+    const result = await deleteCustomer(target.id);
+    setDeleting(false);
+
     if (result.ok) {
       showToast("مشتری و تعاملات مرتبط با او حذف شد.");
-      setDetailsId((current) =>
-        current === deleteTarget.id ? null : current,
-      );
+      setDetailsId((current) => (current === target.id ? null : current));
     } else {
       showToast(result.error || "حذف مشتری ممکن نشد.", "error");
     }
 
     setDeleteTarget(null);
-  }, [deleteTarget, deleteCustomer, showToast]);
+  }, [deleteTarget, deleting, deleteCustomer, showToast]);
 
   const handleExport = useCallback(() => {
     if (customers.length === 0) {
@@ -188,6 +191,7 @@ export default function Customers() {
           }
           onConfirm={handleDeleteConfirm}
           onCancel={() => setDeleteTarget(null)}
+          loading={deleting}
         />
       )}
     </DashboardLayout>
